@@ -1,0 +1,43 @@
+{
+  "routes": {
+    "/404": "/404.html",
+    "/admin": "/admin/index.html",
+    "/articles": "/articles/index.html",
+    "/chapter": "/chapter/index.html",
+    "/contact": "/contact/index.html",
+    "/cookies": "/cookies/index.html",
+    "/events/3rd-public-installation": "/events/3rd-public-installation/index.html",
+    "/events/doomsday-special-screening": "/events/doomsday-special-screening/index.html",
+    "/events": "/events/index.html",
+    "/history": "/history/index.html",
+    "/": "/index.html",
+    "/oauth": "/oauth/index.html",
+    "/oauth/privacy": "/oauth/privacy.html",
+    "/oauth/terms": "/oauth/terms.html",
+    "/privacy": "/privacy/index.html",
+    "/terms": "/terms/index.html",
+    "/transparency": "/transparency/index.html",
+    "/_reports/unavailable": "/_reports/unavailable/index.html"
+  },
+  "reports": [],
+  "scriptHashes": [
+    "AvfQWTSTft8pcPTdMGCx+mjhEtPswIUlL3XX93lt+xM=",
+    "zFML+AEdb/HsbX66VlYzBOqJKNNHs5/WNGYP8JiblyY=",
+    "qPSVSnjsay2gtVZl7vvJ5eJnfIQO0sC96AOw/Bz90pg=",
+    "REkTQ3mZNdOnZ0xWxlKdqBEAWdIVpJdIT6tm57gvq8Y=",
+    "FAb71I81k4ICeHBpRRr4tf+gFc5EshrbYKhRvbBwKDk=",
+    "HwKCww+ase5iCFOv7fkWIr1AFmMxb/Yo1vh5d7ODsIY=",
+    "cwpNs9Hm6TKn+s+65/zVe+vpN41NGIJb0ATfu/ZiYAY=",
+    "axhjk6etlKdEN1G4dhppagxXqZtJ+bAh7Yj7QXwuwkw=",
+    "QdgDpCpja8FSSzOXpGlcJXUifQi3/7k6Qcj32p3KRm0=",
+    "m9lzHlAwGyDKLMlzdpcHVT4uW4MaiXysMEjtjLGjSqw=",
+    "zuTc4MueZuTmHcGJ1nGLZaf7nwgMtGZDFYTEkVzCut8=",
+    "9Jk7Ay0Emknn4xgN/XBli8tZ5W2s/97zK/M7zRqRFFc=",
+    "si2HonY6bf1ItyscGILyvEVfWLA0HTxi1j3fG4Nw5tE=",
+    "1HeHUMxpKZKcWu2y14YBibVZ2hrTrDXDLGXB0nddK0I=",
+    "yoBOgEXaLD2wPfxEZZaHwV6cicMioh8o3R2NsnxSol4=",
+    "+W/6Rdwg0P1s/V8ymXu6QGtKkoSbOC21KAMebI2V6sk=",
+    "hTq5l1nlQp3hkBJv32N2W3eZ0c6MIb9DfSJcdiWmVkg="
+  ],
+  "installationVideoBytes": 23899615
+}

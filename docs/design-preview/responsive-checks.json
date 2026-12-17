@@ -1,0 +1,26 @@
+[
+  {
+    "contentWidth": 305,
+    "menuVisible": true,
+    "overflow": false,
+    "width": 320
+  },
+  {
+    "contentWidth": 753,
+    "menuVisible": false,
+    "overflow": false,
+    "width": 768
+  },
+  {
+    "contentWidth": 1009,
+    "menuVisible": false,
+    "overflow": false,
+    "width": 1024
+  },
+  {
+    "contentWidth": 1425,
+    "menuVisible": false,
+    "overflow": false,
+    "width": 1440
+  }
+]

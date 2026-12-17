@@ -1,0 +1,30 @@
+[
+  {
+    "buttonAligned": true,
+    "cardHeight": 380,
+    "overflow": false,
+    "textInsidePhoto": true,
+    "width": 320
+  },
+  {
+    "buttonAligned": true,
+    "cardHeight": 380,
+    "overflow": false,
+    "textInsidePhoto": true,
+    "width": 390
+  },
+  {
+    "buttonAligned": true,
+    "cardHeight": 380,
+    "overflow": false,
+    "textInsidePhoto": true,
+    "width": 768
+  },
+  {
+    "buttonAligned": true,
+    "cardHeight": 460,
+    "overflow": false,
+    "textInsidePhoto": true,
+    "width": 1440
+  }
+]

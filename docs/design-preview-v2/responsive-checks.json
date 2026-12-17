@@ -1,0 +1,32 @@
+[
+  {
+    "heroImage": "http://127.0.0.1:5173/images/placeholders/chapter-group-portrait.webp",
+    "overflow": false,
+    "scrollWidth": 305,
+    "width": 320
+  },
+  {
+    "heroImage": "http://127.0.0.1:5173/images/placeholders/chapter-group-portrait.webp",
+    "overflow": false,
+    "scrollWidth": 375,
+    "width": 390
+  },
+  {
+    "heroImage": "http://127.0.0.1:5173/images/placeholders/chapter-gathering-wide.webp",
+    "overflow": false,
+    "scrollWidth": 753,
+    "width": 768
+  },
+  {
+    "heroImage": "http://127.0.0.1:5173/images/placeholders/chapter-gathering-wide.webp",
+    "overflow": false,
+    "scrollWidth": 1009,
+    "width": 1024
+  },
+  {
+    "heroImage": "http://127.0.0.1:5173/images/placeholders/chapter-gathering-wide.webp",
+    "overflow": false,
+    "scrollWidth": 1425,
+    "width": 1440
+  }
+]

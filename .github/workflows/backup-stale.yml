@@ -1,0 +1,29 @@
+name: Check backup age independently
+on:
+  schedule:
+    - cron: "43 7,19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: encrypted-backup-age
+  cancel-in-progress: false
+jobs:
+  check:
+    if: vars.BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: backup
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Verify newest recovery point
+        env:
+          BACKUP_INDEX_KEY: ${{ secrets.BACKUP_INDEX_KEY }}
+          BACKUP_GOOGLE_CLIENT_ID: ${{ secrets.BACKUP_GOOGLE_CLIENT_ID }}
+          BACKUP_GOOGLE_CLIENT_SECRET: ${{ secrets.BACKUP_GOOGLE_CLIENT_SECRET }}
+          BACKUP_GOOGLE_REFRESH_TOKEN: ${{ secrets.BACKUP_GOOGLE_REFRESH_TOKEN }}
+          BACKUP_DRIVE_FOLDER_ID: ${{ secrets.BACKUP_DRIVE_FOLDER_ID }}
+          BACKUP_STALE_HEARTBEAT_URL: ${{ secrets.BACKUP_STALE_HEARTBEAT_URL }}
+        run: node scripts/backup-stale.mjs

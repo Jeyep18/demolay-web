@@ -1,0 +1,87 @@
+name: Encrypted daily backup
+on:
+  schedule:
+    # 19:17 UTC = 03:17 Asia/Manila the following day; schedules may be delayed.
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+    inputs:
+      create_snapshot:
+        description: Create one encrypted snapshot without enabling scheduled backups
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: encrypted-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: vars.BACKUPS_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: backup
+    env:
+      PGSSLROOTCERT: ${{ github.workspace }}/supabase/certs/prod-ca-2021.crt
+      SNAPSHOT_REQUESTED: ${{ vars.BACKUPS_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.create_snapshot == true) }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL 17 client on ephemeral runner
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error --location https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install --yes --no-install-recommends postgresql-client-17
+      - name: Verify runtime prerequisites
+        run: |
+          node --version
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          /usr/lib/postgresql/17/bin/pg_restore --version
+          /usr/lib/postgresql/17/bin/psql --version
+      - name: Verify backup database connection without changing records
+        env:
+          BACKUP_PG_BIN: /usr/lib/postgresql/17/bin
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { spawnSync } from 'node:child_process';
+          import { assertProjectDatabase, pgEnvironment, pgBinary, main } from './scripts/backup-lib.mjs';
+          await main(async()=>{
+            const {BACKUP_DATABASE_URL:url,BACKUP_SUPABASE_URL:origin}=process.env;
+            assertProjectDatabase(url,origin);
+            const env=pgEnvironment(url);
+            const result=spawnSync(pgBinary(env,'psql'),['-X','-w','-q','-A','-t','-c',"select json_build_object('database',current_database(),'cms',to_regprocedure('public.cms_session()') is not null)"],{env,encoding:'utf8',timeout:35000,maxBuffer:65536});
+            if(result.error||result.status!==0){
+              const categories=[[/password authentication failed|SASL authentication failed|Tenant or user not found/i,'CREDENTIALS_REJECTED'],[/certificate|SSL error/i,'TLS_VALIDATION_FAILED'],[/timed out|timeout expired/i,'CONNECTION_TIMEOUT'],[/could not translate host|name or service not known/i,'HOSTNAME_LOOKUP_FAILED'],[/permission denied|must be owner/i,'DATABASE_PERMISSION_DENIED']];
+              const category=result.error?.code==='ENOENT'?'CLIENT_UNAVAILABLE':result.error?.code==='ETIMEDOUT'?'CONNECTION_TIMEOUT':categories.find(([pattern])=>pattern.test(result.stderr||''))?.[1]||'UNCLASSIFIED_CONNECTION_ERROR';
+              console.error(`Database preflight category: ${category}. Provider output withheld.`);
+              throw new Error('Connection preflight failed');
+            }
+            const state=JSON.parse(result.stdout);
+            assert.equal(state.database,'postgres');
+            assert.equal(state.cms,true);
+            console.log('Hosted backup connection verified with certificate validation and expected CMS schema.');
+          });
+          JS
+      - name: Report verification-only run
+        if: env.SNAPSHOT_REQUESTED != 'true'
+        run: echo 'Connection check only. Backup creation and scheduling remain disabled.'
+      - name: Create encrypted snapshot
+        if: env.SNAPSHOT_REQUESTED == 'true'
+        env:
+          BACKUP_PG_BIN: /usr/lib/postgresql/17/bin
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          BACKUP_SUPABASE_SERVICE_KEY: ${{ secrets.BACKUP_SUPABASE_SERVICE_KEY }}
+          BACKUP_PUBLIC_KEY_PEM: ${{ secrets.BACKUP_PUBLIC_KEY_PEM }}
+          BACKUP_INDEX_KEY: ${{ secrets.BACKUP_INDEX_KEY }}
+          BACKUP_GOOGLE_CLIENT_ID: ${{ secrets.BACKUP_GOOGLE_CLIENT_ID }}
+          BACKUP_GOOGLE_CLIENT_SECRET: ${{ secrets.BACKUP_GOOGLE_CLIENT_SECRET }}
+          BACKUP_GOOGLE_REFRESH_TOKEN: ${{ secrets.BACKUP_GOOGLE_REFRESH_TOKEN }}
+          BACKUP_DRIVE_FOLDER_ID: ${{ secrets.BACKUP_DRIVE_FOLDER_ID }}
+          BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
+        run: node scripts/backup.mjs

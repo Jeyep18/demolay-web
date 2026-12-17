@@ -1,0 +1,56 @@
+[
+  {
+    "level": "log",
+    "message": "SCROLL_START {\"block\":\"center\",\"inline\":\"nearest\",\"behavior\":\"instant\"} 0",
+    "timestamp": "2026-10-15T08:48:34.226Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 1 0",
+    "timestamp": "2026-10-15T08:48:34.227Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 6 0",
+    "timestamp": "2026-10-15T08:48:34.254Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_START {\"block\":\"start\",\"behavior\":\"smooth\"} 0",
+    "timestamp": "2026-10-15T08:48:34.281Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 1 2983.199951171875",
+    "timestamp": "2026-10-15T08:48:34.490Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 12 2983.199951171875",
+    "timestamp": "2026-10-15T08:48:34.510Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 6 2983.199951171875",
+    "timestamp": "2026-10-15T08:48:34.527Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 12 2983.199951171875",
+    "timestamp": "2026-10-15T08:48:38.554Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "SCROLL_FRAME 30 2983.199951171875",
+    "timestamp": "2026-10-15T08:48:48.595Z",
+    "url": "http://127.0.0.1:5174/"
+  }
+]

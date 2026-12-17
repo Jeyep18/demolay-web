@@ -1,0 +1,77 @@
+{
+  "status": "User-supplied layout placeholders; names, event dates and publication context are not inferred. The commemorative banner contains historical anniversary text and must not be presented as a current campaign.",
+  "images": [
+    {
+      "source": "793203869_122184072644630366_361485227175264930_n.jpg",
+      "sourceSha256": "666dbfb976bcc1f9300f27129c3590f5c3068557d55eabd52fa27dbb1331561b",
+      "url": "/images/placeholders/chapter-gathering-wide.webp",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 270908
+    },
+    {
+      "source": "793158885_122184070250630366_169109665934559669_n.jpg",
+      "sourceSha256": "c6ea2cab27a109dcc0ce57823083a2069581da822c328d9fb0ecefcc14d6cd78",
+      "url": "/images/placeholders/chapter-gathering-01.webp",
+      "width": 1600,
+      "height": 1066,
+      "bytes": 148936
+    },
+    {
+      "source": "791624880_122184067700630366_7525958218742547483_n.jpg",
+      "sourceSha256": "6d3dbbc5e226fe5f22fe94319bfaa59dd6e1fb2766a517df5c5d48190008e3ba",
+      "url": "/images/placeholders/chapter-gathering-02.webp",
+      "width": 1600,
+      "height": 1066,
+      "bytes": 244614
+    },
+    {
+      "source": "789217818_122184068258630366_9006309347046419672_n.jpg",
+      "sourceSha256": "5d90312b9aee77484bad9832bad14c9aa3cd76ac103a731a4fd85e0ea5df149d",
+      "url": "/images/placeholders/chapter-gathering-03.webp",
+      "width": 1600,
+      "height": 1066,
+      "bytes": 169490
+    },
+    {
+      "source": "788017927_122184070670630366_6840472143835034506_n.jpg",
+      "sourceSha256": "3959383408931a5138afcd4109b8afe4fc354fed9fe2d9c3280db84432bdfdbd",
+      "url": "/images/placeholders/chapter-gathering-04.webp",
+      "width": 1600,
+      "height": 1066,
+      "bytes": 148172
+    },
+    {
+      "source": "792494381_122184067616630366_7448338089519517050_n.jpg",
+      "sourceSha256": "6c385e0fd2cdf7613adf80da1620e2e64284539669eee3e93f0c7b7e81996c42",
+      "url": "/images/placeholders/chapter-detail.webp",
+      "width": 1600,
+      "height": 1066,
+      "bytes": 141402
+    },
+    {
+      "source": "830445000_122187125816630366_7353724203084553324_n.jpg",
+      "sourceSha256": "c0ac528db23311bc1c71b9a1a68d908528ee8f73b79d3cb2e2474408f6d9423b",
+      "url": "/images/placeholders/chapter-group-portrait.webp",
+      "width": 1200,
+      "height": 1600,
+      "bytes": 190194
+    },
+    {
+      "source": "830883163_122187125744630366_4754240947761015598_n.jpg",
+      "sourceSha256": "e02138fc5c245c9130487f3377f4cd9d3bfc0117c2bf785d54a61c9bbbef7f62",
+      "url": "/images/placeholders/chapter-fellowship.webp",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 194484
+    },
+    {
+      "source": "485060110_122123521604630366_2386862213996243236_n.jpg",
+      "sourceSha256": "fa95ba34ac8b37e793c480eafeb7f9eb66c701e74e023f6f89207a3c4e73f3cb",
+      "url": "/images/placeholders/demolay-commemorative-banner.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 256848
+    }
+  ]
+}

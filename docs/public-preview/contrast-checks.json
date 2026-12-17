@@ -1,0 +1,86 @@
+[
+  {
+    "role": "light text",
+    "foreground": "#0b1730",
+    "background": "#fafaf9",
+    "contrast": 17.05,
+    "normalTextPass": true
+  },
+  {
+    "role": "light muted",
+    "foreground": "#596271",
+    "background": "#fafaf9",
+    "contrast": 5.9,
+    "normalTextPass": true
+  },
+  {
+    "role": "light secondary",
+    "foreground": "#667184",
+    "background": "#fafaf9",
+    "contrast": 4.72,
+    "normalTextPass": true
+  },
+  {
+    "role": "light gold",
+    "foreground": "#7d622c",
+    "background": "#fafaf9",
+    "contrast": 5.5,
+    "normalTextPass": true
+  },
+  {
+    "role": "light panel muted",
+    "foreground": "#596271",
+    "background": "#eef0f3",
+    "contrast": 5.39,
+    "normalTextPass": true
+  },
+  {
+    "role": "dark text",
+    "foreground": "#f0f3f8",
+    "background": "#091222",
+    "contrast": 16.84,
+    "normalTextPass": true
+  },
+  {
+    "role": "dark muted",
+    "foreground": "#b4c0d2",
+    "background": "#091222",
+    "contrast": 10.18,
+    "normalTextPass": true
+  },
+  {
+    "role": "dark secondary",
+    "foreground": "#a8b8ce",
+    "background": "#091222",
+    "contrast": 9.29,
+    "normalTextPass": true
+  },
+  {
+    "role": "dark gold",
+    "foreground": "#ddc385",
+    "background": "#091222",
+    "contrast": 10.9,
+    "normalTextPass": true
+  },
+  {
+    "role": "dark panel muted",
+    "foreground": "#b4c0d2",
+    "background": "#142239",
+    "contrast": 8.66,
+    "normalTextPass": true
+  },
+  {
+    "role": "light overspending",
+    "foreground": "#b13826",
+    "background": "#fafaf9",
+    "contrast": 5.81,
+    "normalTextPass": true
+  },
+  {
+    "role": "dark overspending",
+    "foreground": "#ffb7a9",
+    "background": "#091222",
+    "contrast": 11.24,
+    "normalTextPass": true
+  }
+]

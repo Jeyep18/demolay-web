@@ -1,0 +1,206 @@
+[
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 0",
+    "timestamp": "2026-10-15T11:53:55.328Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 0.6954226760955564",
+    "timestamp": "2026-10-15T11:53:55.344Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 1.1879307051349788",
+    "timestamp": "2026-10-15T11:53:55.357Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 1.8708854651935927",
+    "timestamp": "2026-10-15T11:53:55.362Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 2.8056946901559243",
+    "timestamp": "2026-10-15T11:53:55.365Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 4.009266129830377",
+    "timestamp": "2026-10-15T11:53:55.381Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 5.49175077379901",
+    "timestamp": "2026-10-15T11:53:55.383Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 7.300893781666688",
+    "timestamp": "2026-10-15T11:53:55.389Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 9.469219579276556",
+    "timestamp": "2026-10-15T11:53:55.393Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 12.029252592471408",
+    "timestamp": "2026-10-15T11:53:55.399Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 15.06004670964151",
+    "timestamp": "2026-10-15T11:53:55.406Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 18.507926184642532",
+    "timestamp": "2026-10-15T11:53:55.413Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 1991.662967658649",
+    "timestamp": "2026-10-15T11:53:55.815Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START FIGURE 620",
+    "timestamp": "2026-10-15T11:53:55.816Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START DIV 620",
+    "timestamp": "2026-10-15T11:53:55.816Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START FIGURE 620",
+    "timestamp": "2026-10-15T11:53:55.816Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START P 620",
+    "timestamp": "2026-10-15T11:53:55.816Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START P 620",
+    "timestamp": "2026-10-15T11:53:55.818Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START DIV 620",
+    "timestamp": "2026-10-15T11:53:55.818Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "MOTION_FRAME 2996.35009765625",
+    "timestamp": "2026-10-15T11:53:56.820Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START P 620",
+    "timestamp": "2026-10-15T11:53:56.822Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START H2 620",
+    "timestamp": "2026-10-15T11:53:56.822Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START P 620",
+    "timestamp": "2026-10-15T11:53:56.822Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_START DIV 620",
+    "timestamp": "2026-10-15T11:53:56.823Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED FIGURE",
+    "timestamp": "2026-10-15T11:53:57.818Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED DIV",
+    "timestamp": "2026-10-15T11:53:57.818Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED FIGURE",
+    "timestamp": "2026-10-15T11:53:57.818Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED P",
+    "timestamp": "2026-10-15T11:53:57.818Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED P",
+    "timestamp": "2026-10-15T11:53:57.823Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED DIV",
+    "timestamp": "2026-10-15T11:53:57.823Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED P",
+    "timestamp": "2026-10-15T11:53:59.824Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED H2",
+    "timestamp": "2026-10-15T11:53:59.824Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED P",
+    "timestamp": "2026-10-15T11:53:59.824Z",
+    "url": "http://127.0.0.1:5174/"
+  },
+  {
+    "level": "log",
+    "message": "REVEAL_FINISHED DIV",
+    "timestamp": "2026-10-15T11:53:59.824Z",
+    "url": "http://127.0.0.1:5174/"
+  }
+]

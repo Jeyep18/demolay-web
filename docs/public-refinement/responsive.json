@@ -1,0 +1,371 @@
+{
+  "dark": [
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency",
+      "revealCount": 18,
+      "scrollWidth": 313,
+      "width": 320
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency/youth-leadership-workshop",
+      "revealCount": 15,
+      "scrollWidth": 305,
+      "width": 320
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/",
+      "revealCount": 35,
+      "scrollWidth": 305,
+      "width": 320
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/events/community-reading-day",
+      "revealCount": 16,
+      "scrollWidth": 305,
+      "width": 320
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/history",
+      "revealCount": 40,
+      "scrollWidth": 305,
+      "width": 320
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency",
+      "revealCount": 18,
+      "scrollWidth": 375,
+      "width": 390
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency/youth-leadership-workshop",
+      "revealCount": 15,
+      "scrollWidth": 375,
+      "width": 390
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/",
+      "revealCount": 35,
+      "scrollWidth": 375,
+      "width": 390
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/events/community-reading-day",
+      "revealCount": 16,
+      "scrollWidth": 375,
+      "width": 390
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/history",
+      "revealCount": 40,
+      "scrollWidth": 375,
+      "width": 390
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency",
+      "revealCount": 18,
+      "scrollWidth": 753,
+      "width": 768
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency/youth-leadership-workshop",
+      "revealCount": 15,
+      "scrollWidth": 753,
+      "width": 768
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/",
+      "revealCount": 35,
+      "scrollWidth": 753,
+      "width": 768
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/events/community-reading-day",
+      "revealCount": 16,
+      "scrollWidth": 753,
+      "width": 768
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/history",
+      "revealCount": 40,
+      "scrollWidth": 753,
+      "width": 768
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency",
+      "revealCount": 18,
+      "scrollWidth": 1009,
+      "width": 1024
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency/youth-leadership-workshop",
+      "revealCount": 15,
+      "scrollWidth": 1009,
+      "width": 1024
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/",
+      "revealCount": 35,
+      "scrollWidth": 1009,
+      "width": 1024
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/events/community-reading-day",
+      "revealCount": 16,
+      "scrollWidth": 1009,
+      "width": 1024
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/history",
+      "revealCount": 40,
+      "scrollWidth": 1009,
+      "width": 1024
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency",
+      "revealCount": 18,
+      "scrollWidth": 1425,
+      "width": 1440
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/transparency/youth-leadership-workshop",
+      "revealCount": 15,
+      "scrollWidth": 1425,
+      "width": 1440
+    },
+    {
+      "cards": [
+        {
+          "background": "rgb(25, 41, 64)",
+          "page": "rgb(9, 18, 34)"
+        }
+      ],
+      "headerPosition": "fixed",
+      "path": "/",
+      "revealCount": 35,
+      "scrollWidth": 1425,
+      "width": 1440
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/events/community-reading-day",
+      "revealCount": 16,
+      "scrollWidth": 1425,
+      "width": 1440
+    },
+    {
+      "cards": [],
+      "headerPosition": "fixed",
+      "path": "/history",
+      "revealCount": 40,
+      "scrollWidth": 1425,
+      "width": 1440
+    }
+  ],
+  "light": [
+    {
+      "path": "/transparency",
+      "scrollWidth": 313,
+      "theme": "light",
+      "width": 320
+    },
+    {
+      "path": "/transparency/youth-leadership-workshop",
+      "scrollWidth": 305,
+      "theme": "light",
+      "width": 320
+    },
+    {
+      "path": "/",
+      "scrollWidth": 305,
+      "theme": "light",
+      "width": 320
+    },
+    {
+      "path": "/transparency",
+      "scrollWidth": 375,
+      "theme": "light",
+      "width": 390
+    },
+    {
+      "path": "/transparency/youth-leadership-workshop",
+      "scrollWidth": 375,
+      "theme": "light",
+      "width": 390
+    },
+    {
+      "path": "/",
+      "scrollWidth": 375,
+      "theme": "light",
+      "width": 390
+    },
+    {
+      "path": "/transparency",
+      "scrollWidth": 753,
+      "theme": "light",
+      "width": 768
+    },
+    {
+      "path": "/transparency/youth-leadership-workshop",
+      "scrollWidth": 753,
+      "theme": "light",
+      "width": 768
+    },
+    {
+      "path": "/",
+      "scrollWidth": 753,
+      "theme": "light",
+      "width": 768
+    },
+    {
+      "path": "/transparency",
+      "scrollWidth": 1009,
+      "theme": "light",
+      "width": 1024
+    },
+    {
+      "path": "/transparency/youth-leadership-workshop",
+      "scrollWidth": 1009,
+      "theme": "light",
+      "width": 1024
+    },
+    {
+      "path": "/",
+      "scrollWidth": 1009,
+      "theme": "light",
+      "width": 1024
+    },
+    {
+      "path": "/transparency",
+      "scrollWidth": 1425,
+      "theme": "light",
+      "width": 1440
+    },
+    {
+      "path": "/transparency/youth-leadership-workshop",
+      "scrollWidth": 1425,
+      "theme": "light",
+      "width": 1440
+    },
+    {
+      "path": "/",
+      "scrollWidth": 1425,
+      "theme": "light",
+      "width": 1440
+    }
+  ]
+}

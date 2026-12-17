@@ -1,0 +1,42 @@
+[
+  {
+    "brandRight": 181.5500011444092,
+    "controlsLeft": 187,
+    "controlsRight": 278,
+    "headerRight": 286.8000183105469,
+    "overflow": false,
+    "width": 320
+  },
+  {
+    "brandRight": 227.6249961853027,
+    "controlsLeft": 243.40000915527344,
+    "controlsRight": 339.40000915527344,
+    "headerRight": 350.20001220703125,
+    "overflow": false,
+    "width": 390
+  },
+  {
+    "brandRight": 299.5875053405762,
+    "controlsLeft": 606,
+    "controlsRight": 702,
+    "headerRight": 716.7999877929688,
+    "overflow": false,
+    "width": 768
+  },
+  {
+    "brandRight": 295.1500053405762,
+    "controlsLeft": 737.8875122070312,
+    "controlsRight": 958.0000152587892,
+    "headerRight": 972.7999877929688,
+    "overflow": false,
+    "width": 1024
+  },
+  {
+    "brandRight": 311.55001068115234,
+    "controlsLeft": 1117.75,
+    "controlsRight": 1357.6000061035156,
+    "headerRight": 1372.400001525879,
+    "overflow": false,
+    "width": 1440
+  }
+]

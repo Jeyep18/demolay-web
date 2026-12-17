@@ -1,0 +1,152 @@
+[
+  {
+    "cards": [
+      {
+        "left": 48.650001525878906,
+        "right": 675.0749893188477,
+        "visible": 0
+      },
+      {
+        "left": 699.0750122070312,
+        "right": 1325.5,
+        "visible": 626
+      },
+      {
+        "left": 1349.5,
+        "right": 1975.9249877929688,
+        "visible": 0
+      },
+      {
+        "left": 1999.925048828125,
+        "right": 2626.3500366210938,
+        "visible": 0
+      }
+    ],
+    "fullyVisible": 1,
+    "index": "02 / 04",
+    "overflow": false,
+    "partiallyVisible": 0,
+    "viewportWidth": 626.4249877929688,
+    "width": 1440
+  },
+  {
+    "cards": [
+      {
+        "left": 698.6500244140625,
+        "right": 1325.0750122070312,
+        "visible": 626.4249877929688
+      },
+      {
+        "left": 1349.0750732421875,
+        "right": 1975.500061035156,
+        "visible": 0
+      },
+      {
+        "left": 1999.5,
+        "right": 2625.9249877929688,
+        "visible": 0
+      },
+      {
+        "left": 2649.925048828125,
+        "right": 3276.3500366210938,
+        "visible": 0
+      }
+    ],
+    "fullyVisible": 1,
+    "index": "01 / 04",
+    "overflow": false,
+    "partiallyVisible": 0,
+    "viewportWidth": 626.4249877929688,
+    "width": 1440
+  },
+  {
+    "cards": [
+      {
+        "left": -1252.3499755859375,
+        "right": -625.9249877929688,
+        "visible": 0
+      },
+      {
+        "left": -601.9249877929688,
+        "right": 24.5,
+        "visible": 0
+      },
+      {
+        "left": 48.5,
+        "right": 674.9249877929688,
+        "visible": 0
+      },
+      {
+        "left": 698.9249877929688,
+        "right": 1325.3499755859375,
+        "visible": 626.1500244140625
+      }
+    ],
+    "fullyVisible": 1,
+    "index": "04 / 04",
+    "overflow": false,
+    "partiallyVisible": 0,
+    "viewportWidth": 626.4249877929688,
+    "width": 1440
+  },
+  {
+    "cards": [
+      {
+        "left": 21.325000762939453,
+        "right": 283.4749946594238,
+        "visible": 262.1499938964844
+      },
+      {
+        "left": 307.4750061035156,
+        "right": 569.625,
+        "visible": 0
+      },
+      {
+        "left": 593.625,
+        "right": 855.7749938964844,
+        "visible": 0
+      },
+      {
+        "left": 879.7750244140625,
+        "right": 1141.9250183105469,
+        "visible": 0
+      }
+    ],
+    "fullyVisible": 1,
+    "index": "01 / 04",
+    "overflow": false,
+    "partiallyVisible": 0,
+    "viewportWidth": 262.1499938964844,
+    "width": 320
+  },
+  {
+    "cards": [
+      {
+        "left": 368.6125183105469,
+        "right": 707.6375122070312,
+        "visible": 339.0249938964844
+      },
+      {
+        "left": 731.6375122070312,
+        "right": 1070.6625061035156,
+        "visible": 0
+      },
+      {
+        "left": 1094.6624755859375,
+        "right": 1433.687469482422,
+        "visible": 0
+      },
+      {
+        "left": 1457.6875,
+        "right": 1796.7124938964844,
+        "visible": 0
+      }
+    ],
+    "fullyVisible": 1,
+    "index": "01 / 04",
+    "overflow": false,
+    "partiallyVisible": 0,
+    "viewportWidth": 339.0249938964844,
+    "width": 768
+  }
+]
