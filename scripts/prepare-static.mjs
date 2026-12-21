@@ -23,8 +23,8 @@ async function walk(dir) {
       if (name.endsWith("/index.html")) routes[name.slice(0, -"/index.html".length) || "/"] = name;
       else if (name === "/index.html") routes["/"] = name;
       else routes[name.slice(0, -".html".length)] = name;
-      const report = name.match(/^\/_reports\/(\d{4}-[AB])\/index.html$/);
-      if (report) reports.push(report[1]);
+      const report = name.match(/^\/_reports\/([a-z0-9]+(?:-[a-z0-9]+)*)\/index.html$/);
+      if (report && report[1] !== "unavailable") reports.push(report[1]);
     }
   }
 }

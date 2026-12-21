@@ -9,9 +9,9 @@ import {
   historyTimeline,
   leaders,
   photos,
-  terms,
 } from "@/data/content";
-import { formatDate, termLabel } from "@/lib/finance";
+import { formatDate } from "@/lib/finance";
+import { reportSlug } from "@/lib/report-period";
 import { publicPageHead } from "@/lib/visitor-site";
 import {
   Accordion,
@@ -162,12 +162,11 @@ function HistoryPage() {
           </div>
           <Accordion type="multiple" className="leadership-archive">
             {leaders.map((leader) => {
-              const term = terms.find((item) => item.id === leader.termId)!;
               return (
-                <AccordionItem value={leader.termId} key={leader.termId}>
+                <AccordionItem value={leader.term} key={leader.term}>
                   <AccordionTrigger>
                     <span>
-                      <span className="chapter-eyebrow">{termLabel(term)}</span>
+                      <span className="chapter-eyebrow">{leader.term}</span>
                       <strong>{leader.name}</strong>
                     </span>
                   </AccordionTrigger>
@@ -188,7 +187,7 @@ function HistoryPage() {
                       </div>
                     </div>
                     <PhotoGallery
-                      id={`gallery-${leader.termId}`}
+                      id={`gallery-${reportSlug(leader.term)}`}
                       photos={leader.photoIndices.map((index) => photos[index]!)}
                     />
                   </AccordionContent>
@@ -200,9 +199,9 @@ function HistoryPage() {
             <div className="archive-nojs">
               <p>Term summaries</p>
               {leaders.map((leader) => (
-                <article key={leader.termId} className="prose">
+                <article key={leader.term} className="prose">
                   <h3>
-                    {leader.name} · {leader.termId}
+                    {leader.name} · {leader.term}
                   </h3>
                   <p>{leader.summary}</p>
                   <p>{leader.lesson}</p>

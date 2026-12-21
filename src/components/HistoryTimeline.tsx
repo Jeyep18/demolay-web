@@ -80,7 +80,6 @@ export function HistoryTimeline({ tone = "light" }: { tone?: "light" | "dark" })
               );
             })()}
         </div>
-
       </div>
     </div>
   );

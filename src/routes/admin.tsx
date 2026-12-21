@@ -19,8 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ContentManager } from "@/components/admin/ContentManager";
 import { FinanceManager } from "@/components/admin/FinanceManager";
+import { NeonFinanceManager } from "@/components/admin/NeonFinanceManager";
 import { MediaManager } from "@/components/admin/MediaManager";
-import { MfaPanel } from "@/components/admin/MfaPanel";
+import { MfaPanel, NeonMfaPanel } from "@/components/admin/MfaPanel";
 import { BackupStatus, StaffManager } from "@/components/admin/OwnerTools";
 import {
   ApiError,
@@ -188,6 +189,15 @@ function AdminPage() {
       </main>
     );
   const owner = session.role === "owner";
+  const neon = session.backend === "neon";
+  // On Neon the ledger is limited to owners and staff with a finance role.
+  const finance = !neon || owner || (session.capabilities ?? []).length > 0;
+  const mfaPanel = (verified: () => void) =>
+    neon ? (
+      <NeonMfaPanel api={api} enrolled={session.mfa_enrolled === true} verified={verified} />
+    ) : (
+      <MfaPanel api={api} verified={verified} />
+    );
   if (session.aal !== "aal2")
     return (
       <main className="admin-app admin-gate">
@@ -196,12 +206,7 @@ function AdminPage() {
         </a>
         <div className="admin-gate-content">
           <p className="admin-account">Signed in as {session.email}</p>
-          <MfaPanel
-            api={api}
-            verified={() => {
-              void loadSession();
-            }}
-          />
+          {mfaPanel(() => void loadSession())}
           <Button variant="outline" onClick={logout} disabled={loggingOut}>
             Sign out
           </Button>
@@ -233,7 +238,7 @@ function AdminPage() {
           </a>
           <nav aria-label="Administration">
             {navigation
-              .filter((item) => !item.owner || owner)
+              .filter((item) => (!item.owner || owner) && (item.id !== "finance" || finance))
               .map((item) => (
                 <button
                   type="button"
@@ -307,9 +312,11 @@ function AdminPage() {
                   </ol>
                   <div className="admin-actions">
                     <Button onClick={() => navigate("events")}>Manage events</Button>
-                    <Button variant="outline" onClick={() => navigate("finance")}>
-                      Manage finances
-                    </Button>
+                    {finance && (
+                      <Button variant="outline" onClick={() => navigate("finance")}>
+                        Manage finances
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <Notice>
@@ -319,8 +326,12 @@ function AdminPage() {
                 </Notice>
               </section>
             )}
-            {section === "events" && <ContentManager api={api} kind="event" owner={owner} />}
-            {section === "articles" && <ContentManager api={api} kind="article" owner={owner} />}
+            {section === "events" && (
+              <ContentManager api={api} kind="event" owner={owner} neon={neon} />
+            )}
+            {section === "articles" && (
+              <ContentManager api={api} kind="article" owner={owner} neon={neon} />
+            )}
             {section === "history" && (
               <>
                 <div className="admin-tabs" role="group" aria-label="History and officer records">
@@ -338,15 +349,35 @@ function AdminPage() {
                     </Button>
                   ))}
                 </div>
-                <ContentManager key={historyKind} api={api} kind={historyKind} owner={owner} />
+                <ContentManager
+                  key={historyKind}
+                  api={api}
+                  kind={historyKind}
+                  owner={owner}
+                  neon={neon}
+                />
               </>
             )}
-            {section === "finance" && <FinanceManager api={api} owner={owner} />}
+            {section === "finance" &&
+              finance &&
+              (neon ? (
+                <NeonFinanceManager
+                  api={api}
+                  owner={owner}
+                  capabilities={session.capabilities ?? []}
+                />
+              ) : (
+                <FinanceManager api={api} owner={owner} />
+              ))}
             {section === "media" && <MediaManager api={api} />}
-            {section === "settings" && <ContentManager api={api} kind="settings" owner={owner} />}
-            {section === "staff" && owner && <StaffManager api={api} />}
+            {section === "settings" && (
+              <ContentManager api={api} kind="settings" owner={owner} neon={neon} />
+            )}
+            {section === "staff" && owner && (
+              <StaffManager api={api} neon={neon} selfId={session.id} />
+            )}
             {section === "policies" && owner && (
-              <ContentManager api={api} kind="policy" owner={owner} />
+              <ContentManager api={api} kind="policy" owner={owner} neon={neon} />
             )}
             {section === "backups" && owner && <BackupStatus api={api} />}
           </div>
@@ -357,13 +388,10 @@ function AdminPage() {
             <DialogDescription>
               After verification, return to your draft and retry the action.
             </DialogDescription>
-            <MfaPanel
-              api={api}
-              verified={() => {
-                setMfaOpen(false);
-                void loadSession();
-              }}
-            />
+            {mfaPanel(() => {
+              setMfaOpen(false);
+              void loadSession();
+            })}
           </DialogContent>
         </Dialog>
       </div>

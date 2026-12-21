@@ -28,6 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install PostgreSQL 17 client on ephemeral runner
+        if: vars.CMS_MODE != 'neon'
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl --fail --silent --show-error --location https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
@@ -35,12 +36,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install --yes --no-install-recommends postgresql-client-17
       - name: Verify runtime prerequisites
+        if: vars.CMS_MODE != 'neon'
         run: |
           node --version
           /usr/lib/postgresql/17/bin/pg_dump --version
           /usr/lib/postgresql/17/bin/pg_restore --version
           /usr/lib/postgresql/17/bin/psql --version
       - name: Verify backup database connection without changing records
+        if: vars.CMS_MODE != 'neon'
         env:
           BACKUP_PG_BIN: /usr/lib/postgresql/17/bin
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
@@ -71,7 +74,7 @@ jobs:
         if: env.SNAPSHOT_REQUESTED != 'true'
         run: echo 'Connection check only. Backup creation and scheduling remain disabled.'
       - name: Create encrypted snapshot
-        if: env.SNAPSHOT_REQUESTED == 'true'
+        if: env.SNAPSHOT_REQUESTED == 'true' && vars.CMS_MODE != 'neon'
         env:
           BACKUP_PG_BIN: /usr/lib/postgresql/17/bin
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
@@ -85,3 +88,37 @@ jobs:
           BACKUP_DRIVE_FOLDER_ID: ${{ secrets.BACKUP_DRIVE_FOLDER_ID }}
           BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
         run: node scripts/backup.mjs
+      # Neon mode (Phase 8): read-only app_backup login, R2 media, same Drive encryption and retention.
+      - name: Install locked dependencies for the Neon backup
+        if: vars.CMS_MODE == 'neon'
+        run: |
+          npx --yes --package=node@24.14.0 node --version
+          npx --yes bun@1.4.3 install --frozen-lockfile
+      - name: Verify Neon backup connection without changing records
+        if: vars.CMS_MODE == 'neon'
+        env:
+          BACKUP_NEON_URL: ${{ secrets.BACKUP_NEON_URL }}
+        run: |
+          npx --yes --package=node@24.14.0 node --input-type=module <<'JS'
+          import pg from 'pg';
+          const client = new pg.Client({ connectionString: process.env.BACKUP_NEON_URL, connectionTimeoutMillis: 15000 });
+          try { await client.connect(); await client.query('select count(*) from ops.backup_run'); }
+          catch { console.error('Neon backup connection failed. Provider output withheld.'); process.exit(1); }
+          finally { await client.end().catch(() => {}); }
+          console.log('Neon backup connection verified.');
+          JS
+      - name: Create encrypted Neon backup
+        if: env.SNAPSHOT_REQUESTED == 'true' && vars.CMS_MODE == 'neon'
+        env:
+          BACKUP_NEON_URL: ${{ secrets.BACKUP_NEON_URL }}
+          BACKUP_PUBLIC_KEY_PEM: ${{ secrets.BACKUP_PUBLIC_KEY_PEM }}
+          BACKUP_INDEX_KEY: ${{ secrets.BACKUP_INDEX_KEY }}
+          BACKUP_GOOGLE_CLIENT_ID: ${{ secrets.BACKUP_GOOGLE_CLIENT_ID }}
+          BACKUP_GOOGLE_CLIENT_SECRET: ${{ secrets.BACKUP_GOOGLE_CLIENT_SECRET }}
+          BACKUP_GOOGLE_REFRESH_TOKEN: ${{ secrets.BACKUP_GOOGLE_REFRESH_TOKEN }}
+          BACKUP_DRIVE_FOLDER_ID: ${{ secrets.BACKUP_DRIVE_FOLDER_ID }}
+          BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
+          R2_MEDIA_BUCKET: ${{ vars.R2_MEDIA_BUCKET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.BACKUP_R2_READ_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes --package=node@24.14.0 node scripts/neon-backup.mjs

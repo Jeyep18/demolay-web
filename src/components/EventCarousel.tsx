@@ -28,7 +28,12 @@ export function EventCarousel() {
     }, 5500);
     return () => window.clearInterval(timer);
   }, [api, paused, hovered]);
-  if (!featuredEvents.length) return <div className="event-carousel"><p>No events have been published yet. Please check back for chapter announcements.</p></div>;
+  if (!featuredEvents.length)
+    return (
+      <div className="event-carousel">
+        <p>No events have been published yet. Please check back for chapter announcements.</p>
+      </div>
+    );
   return (
     <div
       className="event-carousel"

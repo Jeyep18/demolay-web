@@ -1,0 +1,120 @@
+# Phase 10 — Supabase-to-Neon import and cutover
+
+Status: 10a (the importer) is implemented locally and tested with fictional data. Nothing hosted has
+changed. 10b (the rehearsal and cutover below) needs separate authorization. Read
+[phase-9-acceptance.md](phase-9-acceptance.md) first.
+
+## Owner decisions
+
+- The importer reads the encrypted Supabase backup, restored into the disposable local drill
+  container. It needs no live Supabase credentials.
+- Each term's live Supabase report is imported once, as version 1. Older versions stay in the Supabase
+  archive.
+- The Supabase publish queue and backup-run history are not imported; Neon starts its own.
+- At cutover, Supabase edits are paused and a full fresh import replaces any separate catch-up pass.
+
+## What changed
+
+| Path                              | Change                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `scripts/neon-import.mjs`         | Imports a Supabase recovery into an empty Neon database and R2         |
+| `scripts/restore-local-drill.mjs` | Optional `afterRestore` hook, run on the verified copy before removal  |
+| `tests/neon-import.test.mjs`      | Import, repeatability and refusal cases (PostgreSQL 17, PGlite source) |
+
+## What the import does
+
+Mapping follows the Phase 1 table in [phase-1-database-security.md](phase-1-database-security.md).
+
+- **Staff** keep their former user ID as `app.staff.id`, so every author link holds. Nobody is linked to
+  Google yet: each person is linked by email at first sign-in and enrols an authenticator again.
+  Treasurer and reviewer duties start empty. Former staff who authored records are imported as inactive
+  editors. The import stops if there is no active owner.
+- **Content**, publications and live records keep their IDs. Payloads go through `upgradeContent`
+  (events drop `termId`; officers get a term label). Every row must also pass `app.validate_content`.
+- **Media** is uploaded to R2 as `originals/<id>` and `derivatives/<id>.webp` with SHA-256 and sizes.
+  `ready` becomes `approved`. Photos that are `approved` (not yet promoted), `promoting` or `revoking`
+  stop the import: finish or cancel them in Supabase first.
+- **Finance**: each live report becomes an `imported_historical` report through `convertLegacyReport`,
+  approved by its original publisher and recorded as published. Its events come from live publications.
+  Every Supabase finance draft is kept as a read-only note, because a draft may hold edits made after
+  its last publication.
+- **Audit** rows keep their IDs; authors without a staff identity become empty.
+- **Not imported:** sign-in sessions, MFA factors, quotas, upload receipts, the publish queue and
+  backup runs.
+
+## Checks before commit
+
+Everything loads in one transaction with the table rules on, so the finance triggers check each report
+and publication. Before it commits, the import:
+
+1. re-reads every imported table and compares it row by row with the source;
+2. parses the Neon public snapshot with the visitor schema and compares its content, photos and reports
+   with the Supabase public snapshot converted by `upgradeSnapshot`;
+3. uploads each media file and reads it back from R2, comparing SHA-256.
+
+Any difference rolls the database back. It prints a checksum of the imported data, which must be the
+same for two runs of the same backup.
+
+Neon limits that Supabase did not have will stop the import with a named error, for example a photo
+over 5 MiB, alt text over 500 characters or a publication reason under 5 characters. Fix those in
+Supabase and take a new backup.
+
+## Running the import (owner)
+
+Needs Docker with the local Supabase stack (`supabase_db_demolay-local-test`, used for the schema
+bootstrap, as in the restore drill), wrangler signed in with write access to the target bucket, and:
+
+- `RESTORE_PRIVATE_KEY_FILE`, `RESTORE_INDEX_KEY_FILE`, `BACKUP_GOOGLE_*`, `BACKUP_DRIVE_FOLDER_ID`;
+- `IMPORT_TARGET_URL`: the migration owner's connection string for an **empty** Neon branch, with
+  `sslmode=require`.
+
+`node scripts/neon-import.mjs --r2-bucket <bucket>` restores the newest Supabase backup into the drill
+container, imports it and reports "Import verified" with the checksum and counts.
+
+## Rehearsal (10b, needs authorization)
+
+1. Prerequisites: Phase 7 and Phase 8 hosted setup done; R2 billing decision made; sign-in CPU decision
+   made.
+2. Run the Supabase backup workflow, then import into a new disposable Neon branch and a rehearsal R2
+   bucket.
+3. Repeat into a second new branch. Both checksums must match.
+4. Point a preview admin Worker at the rehearsal branch; the owner signs in, enrols and checks content,
+   media previews and reports.
+5. Delete the rehearsal branches and bucket (owner, destructive).
+
+## Cutover (10b, needs authorization)
+
+1. Announce the pause. In the Supabase admin, set every editor inactive, so only the owner can sign in.
+2. Run the Supabase backup workflow and confirm it succeeded.
+3. Import into the production Neon branch and the production R2 bucket. Record the checksum.
+4. Set `CMS_MODE=neon` (GitHub variable) and `ADMIN_BACKEND=neon` (admin Worker variable); the publish
+   workflow then uses `PUBLISH_SOURCE=neon`. Deploy the admin Worker.
+5. The owner signs in, enrols an authenticator, adds the second owner and assigns treasurer and
+   reviewer duties.
+6. Run the publish workflow. Compare the new visitor site with the Supabase-built one, page by page.
+7. Complete the Phase 9 **Hosted** rows, then run the Neon backup workflow and a restore drill.
+8. Tell editors to sign in with Google and enrol.
+
+## Rollback
+
+Until editors resume work on Neon: set `CMS_MODE=supabase`, remove `ADMIN_BACKEND`, roll the admin and
+visitor Workers back to their previous versions (`wrangler rollback`), and set the Supabase editors
+active again. Supabase still holds every record. After editors resume on Neon, a rollback loses their
+Neon changes unless they are entered again in Supabase. Supabase is retired only in Phase 10.1.
+
+## Limits
+
+- The drill hook and the R2 upload through wrangler have not run against hosted services.
+- Media uploads run one at a time through wrangler; fine for the chapter's volume.
+- Report history before the live version is not in Neon; it stays in the final Supabase archive.
+
+## Verification
+
+- `tests/neon-import.test.mjs`: 2 tests.
+  - A full import: staff unbound with no duties, the former author inactive; `termId` removed; media
+    approved and pending; the live report imported as published history with its event; two draft notes;
+    audit kept; no sign-in state; a second import gives the same checksum; a non-empty target is refused.
+  - A photo mid-promotion, missing files and a changed R2 object each stop the import, and nothing is
+    committed.
+- `npm test`: 155 passed, 0 failed, 2 skipped. `test:neon`: 243. `test:neon:pg`: 12 migrations,
+  11 concurrency assertions. `test:database`: 388. `tsc`: clean. Lint: 0 errors (16 existing warnings).

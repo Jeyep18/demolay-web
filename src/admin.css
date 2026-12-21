@@ -370,6 +370,15 @@
   flex-wrap: wrap;
   margin: 1rem 0 1.8rem;
 }
+.admin-app fieldset fieldset legend {
+  font-size: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+.admin-row-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
 .admin-subsection {
   border-top: 1px solid var(--admin-border) !important;
   margin: 1.5rem 0 !important;

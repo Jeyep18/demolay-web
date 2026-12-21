@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { events, articles, terms, photos, leaders } from "../src/data/content.ts";
+import { events, articles, reports, photos, leaders } from "../src/data/content.ts";
 import { installationEventSlug, manilaDate, sortChapterEvents } from "../src/lib/chapter-events.ts";
-import { formatMoney, termSummary, eventFinanceSummary } from "../src/lib/finance.ts";
+import { formatMoney, eventFinanceSummary } from "../src/lib/finance.ts";
 const base = process.env.HOMEPAGE_TEST_URL ?? "http://127.0.0.1:5173";
 const paths = [
   "/",
@@ -15,7 +15,7 @@ const paths = [
   "/transparency",
   ...events.map((event) => `/events/${event.slug}`),
   ...events
-    .filter((event) => eventFinanceSummary(event.slug))
+    .filter((event) => eventFinanceSummary(event.slug, reports))
     .map((event) => `/transparency/${event.slug}`),
   ...articles.map((article) => `/articles/${article.slug}`),
 ];
@@ -43,7 +43,7 @@ test("public routes render readable HTML, real assets, clean content and working
     const html = await response.text();
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, path);
     assert.match(html, /<main id="main-content"/);
-    if ((path === "/articles" && !articles.length) || (path === "/transparency" && !terms.length))
+    if ((path === "/articles" && !articles.length) || (path === "/transparency" && !reports.length))
       assert.match(html, /<meta[^>]+name="robots"[^>]+noindex/i);
     else assert.doesNotMatch(html, /<meta[^>]+name="robots"[^>]+noindex/i);
     assert.doesNotMatch(
@@ -67,27 +67,27 @@ test("public routes render readable HTML, real assets, clean content and working
   }
 });
 test("term links reconcile to the same shared figures; unavailable selections and slugs fail honestly", async () => {
-  for (const term of terms) {
-    const html = await (
-      await fetch(`${base}/transparency?year=${term.year}&term=${term.half}`)
-    ).text();
-    assert.ok(html.includes(formatMoney(termSummary(term).balance)));
-    for (const project of termSummary(term).termProjects) {
-      assert.ok(html.includes(`/transparency/${project.eventSlug}`));
-      const detail = await (await fetch(`${base}/transparency/${project.eventSlug}`)).text();
+  for (const report of reports) {
+    const html = await (await fetch(`${base}/transparency?term=${report.slug}`)).text();
+    assert.ok(html.includes(formatMoney(report.totals.closing)));
+    for (const project of report.projects.filter((p) =>
+      events.some((e) => e.slug === p.event?.slug),
+    )) {
+      assert.ok(html.includes(`/transparency/${project.event.slug}`));
+      const detail = await (await fetch(`${base}/transparency/${project.event.slug}`)).text();
       assert.ok(detail.includes(`id="${project.id}"`));
     }
   }
   const landing = await (await fetch(`${base}/transparency`)).text();
-  if (terms.length === 0) {
+  if (reports.length === 0) {
     assert.match(landing, /Financial reports will be published here after chapter review/);
     assert.doesNotMatch(landing, /Choose a reporting period|Choose another reporting period/);
   }
-  for (const query of ["year=nonsense&term=Z", "year=0&term=B"]) {
+  for (const query of ["year=nonsense&term=Z", "year=0&term=B", "term=unavailable"]) {
     const unavailable = await (await fetch(`${base}/transparency?${query}`)).text();
     assert.match(
       unavailable,
-      terms.length
+      reports.length
         ? /Report unavailable/
         : /Financial reports will be published here after chapter review/,
     );

@@ -23,3 +23,15 @@ export function safeQrDataUri(value: string): string | undefined {
     return undefined;
   }
 }
+
+// Reads the manual setup key from Better Auth's otpauth URI; anything else is refused.
+export function totpSecret(uri: string): string | undefined {
+  try {
+    const url = new URL(uri);
+    if (url.protocol !== "otpauth:" || url.host !== "totp") return undefined;
+    const secret = url.searchParams.get("secret")?.toUpperCase();
+    return secret && /^[A-Z2-7]{16,128}=*$/.test(secret) ? secret : undefined;
+  } catch {
+    return undefined;
+  }
+}

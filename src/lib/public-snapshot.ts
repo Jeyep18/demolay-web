@@ -3,18 +3,11 @@ import {
   contentKindSchema,
   payloadSchemas,
   financePayloadSchema,
+  financeReportSchema,
   slugSchema,
 } from "./cms-schema.ts";
-import type {
-  Article,
-  EventItem,
-  Photo,
-  TimelineEntry,
-  Term,
-  Project,
-  Income,
-  Expense,
-} from "../data/public-content";
+import { reportSlug } from "./report-period.ts";
+import type { Article, EventItem, Photo, TimelineEntry } from "../data/public-content";
 
 const recordSchema = z
   .object({
@@ -36,15 +29,25 @@ const mediaSchema = z
     public_path: z.string().regex(/^[0-9a-f-]{36}\.webp$/i),
   })
   .strict();
+// The public snapshot (pub.public_snapshot() on Neon). Supabase exports the legacy form, which
+// src/lib/legacy.ts converts before it is read.
 export const snapshotSchema = z
   .object({
     revision: z.union([z.string(), z.number()]).nullable(),
     content: z.array(recordSchema),
     media: z.array(mediaSchema),
-    finance: z.array(financePayloadSchema),
+    finance: z.array(financeReportSchema),
   })
   .strict();
+export const legacySnapshotSchema = snapshotSchema.extend({
+  finance: z.array(financePayloadSchema),
+});
 export type PublicSnapshot = z.infer<typeof snapshotSchema>;
+export type FinanceReport = z.infer<typeof financeReportSchema>["payload"] & {
+  slug: string;
+  label: string;
+  basis: z.infer<typeof financeReportSchema>["basis"];
+};
 
 export function readPublicSnapshot(input: unknown, storageOrigin = "") {
   const data = snapshotSchema.parse(input);
@@ -66,7 +69,7 @@ export function readPublicSnapshot(input: unknown, storageOrigin = "") {
   const history: TimelineEntry[] = [];
   const leaders: {
     name: string;
-    termId: string;
+    term: string;
     eventSlug: string;
     summary: string;
     lesson: string;
@@ -109,24 +112,11 @@ export function readPublicSnapshot(input: unknown, storageOrigin = "") {
         ...payloadSchemas.policy.parse(record.payload),
       };
   }
-  const terms: Term[] = [];
-  const projects: Project[] = [];
-  const income: Income[] = [];
-  const expenses: Expense[] = [];
-  for (const report of data.finance) {
-    const scoped = (id: string) => `${report.term.id}--${id}`;
-    terms.push(report.term);
-    projects.push(...report.projects.map((project) => ({ ...project, id: scoped(project.id) })));
-    income.push(...report.income.map((entry) => ({ ...entry, id: scoped(entry.id) })));
-    expenses.push(
-      ...report.expenses.map((entry) => ({
-        ...entry,
-        id: scoped(entry.id),
-        projectId: scoped(entry.projectId),
-      })),
-    );
-  }
-  terms.sort((a, b) => a.id.localeCompare(b.id));
+  const reports: FinanceReport[] = data.finance
+    .map((r) => ({ ...r.payload, slug: reportSlug(r.label), label: r.label, basis: r.basis }))
+    .sort((x, y) => x.term.starts_on.localeCompare(y.term.starts_on));
+  if (new Set(reports.map((r) => r.slug)).size !== reports.length)
+    throw new Error("Two published reports share a term label.");
   return {
     events,
     articles,
@@ -135,10 +125,7 @@ export function readPublicSnapshot(input: unknown, storageOrigin = "") {
     leaders,
     settings,
     policies,
-    terms,
-    projects,
-    income,
-    expenses,
+    reports,
     revision: data.revision,
   };
 }

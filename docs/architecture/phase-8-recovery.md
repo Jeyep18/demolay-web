@@ -1,0 +1,105 @@
+# Phase 8 — Backups, recovery and alerts on Neon
+
+Status: implemented locally and tested on real PostgreSQL 17 with in-memory Drive and R2. Nothing hosted
+has changed. The live backup workflow keeps its Supabase path until `CMS_MODE=neon`. Read
+[phase-7-publication.md](phase-7-publication.md) first.
+
+## Owner decisions
+
+- Every backup includes all R2 files: photo originals, public derivatives and receipts.
+- The owner runs a restore drill every three months and after any schema migration.
+- Alerts only (GitHub failure emails and the existing heartbeat service); no admin screen change.
+
+## What changed
+
+| Path                                 | Change                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| `scripts/neon-backup.mjs`            | Daily encrypted backup of the database and R2 media as `app_backup`         |
+| `scripts/neon-restore.mjs`           | Restore into an empty database, with built-in verification; media to folder |
+| `scripts/neon-health.mjs`            | Fails when backups or publication stall for 30 hours                        |
+| `.github/workflows/backup.yml`       | Neon steps when `CMS_MODE=neon`; Supabase steps unchanged otherwise         |
+| `.github/workflows/backup-stale.yml` | Adds the Neon health check                                                  |
+| `db/tests/pg-setup.mjs`              | A per-run `app_backup` login; empty databases for restore tests             |
+| `tests/neon-backup.test.mjs`         | The restore drill and failure cases                                         |
+
+No migration was needed: `app_backup` already reads every table it must back up.
+
+## Backup
+
+The Drive storage, encryption (the offline owner's RSA public key plus AES-GCM), authenticated index,
+30-day retention, heartbeat and the twice-daily staleness check are the same as the Supabase backup, so
+`backup-stale.mjs` reads both.
+
+- **One snapshot.** All tables, the migration list and the media list are read in one repeatable-read,
+  read-only transaction. The data is exported as JSON rather than with `pg_dump`, so no Postgres client is
+  needed and column-restricted tables work. A pooled connection is fine.
+- **Not backed up:** sign-in sessions, verification tokens, authenticator secrets, OAuth tokens (only the
+  identity columns of `auth.account`), rate counters and the migration table. A table `app_backup` cannot
+  read fails the backup; it is never skipped silently.
+- **Media.** Each file is named in Drive from a keyed hash of its recorded SHA-256, so unchanged files are
+  neither downloaded from R2 nor uploaded again. A downloaded file must match its recorded hash.
+- **Records.** Each run calls `ops.record_backup` (success or failure). A run's own success row is written
+  after its snapshot, so it appears in the next backup.
+
+## Restore
+
+`neon-restore.mjs` refuses a database that is not empty. It applies this checkout's migrations and
+refuses to continue if they differ from the backup's (check out the revision in the manifest). It then
+loads every table in one transaction with table rules switched off, in foreign-key order, resets the ID
+counters, and re-reads every table to compare with the backup. Authenticator sign-in is switched off for
+all staff, who enrol again on first sign-in.
+
+## Quarterly restore drill (owner)
+
+1. Start an empty local database:
+   `docker run -d --name demolay-drill -e POSTGRES_PASSWORD=<local> -p 127.0.0.1:55433:5432 postgres:17`
+2. Set `RESTORE_TARGET_URL=postgres://postgres:<local>@127.0.0.1:55433/postgres`,
+   `RESTORE_PRIVATE_KEY_FILE`, `RESTORE_INDEX_KEY_FILE` and the `BACKUP_GOOGLE_*` and
+   `BACKUP_DRIVE_FOLDER_ID` values.
+3. Find the newest index file (`<id>-complete.json`) in the Drive backup folder and run
+   `node scripts/neon-restore.mjs <index file id> <private media folder>`.
+4. It must report "Database restored and verified". Note the date, then delete the container and the
+   media folder.
+
+For a real recovery, the target is a new Neon branch or project; add `--r2-bucket <bucket>` to upload the
+media. Both need separate authorization.
+
+## Recovery targets
+
+At most 24 hours of data lost (daily backup); about 4 hours to restore. Neon Free keeps 6 hours of
+history, which helps with recent mistakes but does not replace the backups.
+
+## Alerts
+
+- `neon-health.mjs` (twice daily, as `app_backup`): no successful backup in 30 hours, or a publication
+  job pending or failed for more than 30 hours, fails the workflow.
+- A failed workflow emails the owner through GitHub; missed heartbeats alert through the heartbeat
+  service.
+
+## Hosted setup checklist (not done; needs separate authorization)
+
+1. Neon: create a login role in `app_backup` with a generated password. Store its connection string, with
+   `sslmode=require`, as `BACKUP_NEON_URL` in the GitHub `backup` environment.
+2. Cloudflare: create a read-only R2 token for the media bucket as `BACKUP_R2_READ_TOKEN` in the `backup`
+   environment; set `R2_MEDIA_BUCKET` and `CLOUDFLARE_ACCOUNT_ID` there.
+3. Reuse the existing backup key, index key, Drive and heartbeat secrets.
+4. After `CMS_MODE=neon`, run the backup workflow manually with "create snapshot", then run the first
+   restore drill.
+
+## Limits
+
+- The backup is limited to 64 MiB per encrypted file, which is far above the chapter's database size.
+- Media downloads run one at a time through wrangler.
+- Not yet run against hosted Neon, R2 or Drive.
+
+## Verification
+
+- `tests/neon-backup.test.mjs` (PostgreSQL 17): 5 tests.
+  - The backup excludes secrets and unchanged media is not downloaded again.
+  - A changed R2 file stops the backup and is recorded as a failure.
+  - The restore matches the source table by table, with the same public snapshot and term totals; MFA is
+    reset and the ID counters continue.
+  - A wrong key, a tampered file and different migrations are refused.
+  - The health check catches stalled publication and missing backups.
+- `npm test`: 153 passed, 0 failed, 2 skipped (includes the unchanged Supabase backup tests).
+  `test:neon`: 243. `test:neon:pg`: 11 migrations. `test:database`: 388. Lint and `tsc`: clean.

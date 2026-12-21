@@ -13,6 +13,18 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Disposable PostgreSQL for the real-connection auth and concurrency tests; synthetic data only.
+    services:
+      postgres:
+        image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+        env:
+          POSTGRES_PASSWORD: ci-disposable
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      NEON_TEST_DATABASE_URL: postgres://postgres:ci-disposable@127.0.0.1:55432/postgres
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
@@ -27,11 +39,20 @@ jobs:
       - name: Verify types, database and dependencies
         run: |
           npx --yes bun@1.4.3 audit
+          npx --yes --package=node@24.14.0 npm run lint
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
           npx --yes --package=node@24.14.0 node scripts/test-database.mjs
+          npx --yes --package=node@24.14.0 node scripts/test-neon-schema.mjs
+          npx --yes --package=node@24.14.0 node scripts/test-neon-postgres.mjs
           npx --yes --package=node@24.14.0 npm run build:admin-edge
-      - name: Build production artifacts
-        run: npx --yes --package=node@24.14.0 npm run build
+      - name: Build production artifacts and verify the isolated visitor package
+        env:
+          PUBLISH_SOURCE: static
+          WEBSITE_PUBLISH_TARGET: visitor
+          PUBLISH_DRY_RUN: "true"
+        run: npx --yes --package=node@24.14.0 node scripts/publish.mjs
+      - name: Verify synthetic financial reports in an isolated build
+        run: npx --yes --package=node@24.14.0 node scripts/test-visitor-finance.mjs
       - name: Verify public pages and security boundaries
         env:
           IMAGE_MAGICK_TEST_DIR: ${{ runner.temp }}/chapter-magick/package

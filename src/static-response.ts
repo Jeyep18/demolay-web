@@ -1,15 +1,12 @@
-import { publishedPeriod } from "./lib/report-period.ts";
+import { selectedReport } from "./lib/report-period.ts";
 import manifest from "./data/static-manifest.json" with { type: "json" };
 export function assetPath(url: URL): string | null {
   if (url.pathname.replace(/\/$/, "") === "/transparency" && url.search) {
-    if (!url.searchParams.has("year") && !url.searchParams.has("term"))
-      return "/transparency/index.html";
-    const year = url.searchParams.get("year");
-    const half = url.searchParams.get("term");
-    const id = publishedPeriod(manifest.reports, year === null ? undefined : Number(year), half ?? undefined);
-    return id
-      ? `/_reports/${id}/index.html`
-      : "/_reports/unavailable/index.html";
+    const term = url.searchParams.get("term") ?? undefined;
+    const year = url.searchParams.get("year") ?? undefined;
+    if (term === undefined && year === undefined) return "/transparency/index.html";
+    const slug = selectedReport(manifest.reports, term, year);
+    return slug ? `/_reports/${slug}/index.html` : "/_reports/unavailable/index.html";
   }
   return (
     (manifest.routes as Record<string, string>)[url.pathname.replace(/\/$/, "") || "/"] ?? null

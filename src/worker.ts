@@ -1,11 +1,19 @@
 import manifest from "./data/static-manifest.json" with { type: "json" };
+import { selectedReport } from "./lib/report-period.ts";
 import { dispatchAdmin, handleEdgeRate, type AdminEdgeEnv } from "./server/admin-edge.ts";
+import { contentRoutes, type ContentEnv } from "./server/content-api.ts";
+import { financeRoutes } from "./server/finance-api.ts";
+import { handleStaffApi, type StaffAuthEnv, type WaitUntil } from "./server/staff-auth.ts";
 
-type Env = AdminEdgeEnv & {
-  ASSETS: { fetch(request: Request): Promise<Response> };
-  RELEASE_APPROVED?: string;
-  STAGING_REQUIRE_STAFF?: string;
-};
+type Env = AdminEdgeEnv &
+  StaffAuthEnv &
+  ContentEnv & {
+    // "neon" switches administration to Better Auth on Neon; Supabase stays the default until cutover.
+    ADMIN_BACKEND?: string;
+    ASSETS: { fetch(request: Request): Promise<Response> };
+    RELEASE_APPROVED?: string;
+    STAGING_REQUIRE_STAFF?: string;
+  };
 // Only reviewed application information can bypass the staff staging gate.
 const oauthAssets = new Map([
   ["/oauth", "/oauth/index.html"],
@@ -17,15 +25,11 @@ const oauthAssets = new Map([
 ]);
 export function assetPath(url: URL): string | null {
   if (url.pathname.replace(/\/$/, "") === "/transparency" && url.search) {
-    if (!url.searchParams.has("year") && !url.searchParams.has("term"))
-      return "/transparency/index.html";
-    const latest = manifest.reports.at(-1) ?? "2026-B";
-    const year = Number(url.searchParams.get("year") ?? latest.slice(0, 4));
-    const half = url.searchParams.get("term") ?? latest.slice(-1);
-    const id = `${year}-${half}`;
-    return (manifest.reports as string[]).includes(id)
-      ? `/_reports/${id}/index.html`
-      : "/_reports/unavailable/index.html";
+    const term = url.searchParams.get("term") ?? undefined;
+    const year = url.searchParams.get("year") ?? undefined;
+    if (term === undefined && year === undefined) return "/transparency/index.html";
+    const slug = selectedReport(manifest.reports, term, year);
+    return slug ? `/_reports/${slug}/index.html` : "/_reports/unavailable/index.html";
   }
   return (
     (manifest.routes as Record<string, string>)[url.pathname.replace(/\/$/, "") || "/"] ?? null
@@ -54,12 +58,15 @@ function protect(response: Response, env: Env, admin: boolean) {
   return new Response(response.body, { status: response.status, headers });
 }
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: WaitUntil): Promise<Response> {
     const url = new URL(request.url);
+    const adminApi = (req: Request) =>
+      env.ADMIN_BACKEND === "neon"
+        ? handleStaffApi(req, env, ctx, undefined, [...contentRoutes(env), ...financeRoutes(env)])
+        : dispatchAdmin(req, env);
     if (url.pathname === "/api/internal/admin-edge-rate")
       return protect(await handleEdgeRate(request, env), env, true);
-    if (url.pathname.startsWith("/api/"))
-      return protect(await dispatchAdmin(request, env), env, true);
+    if (url.pathname.startsWith("/api/")) return protect(await adminApi(request), env, true);
     if (!["GET", "HEAD"].includes(request.method))
       return protect(new Response("Method not allowed", { status: 405 }), env, true);
     const oauthAsset = oauthAssets.get(url.pathname);
@@ -73,9 +80,8 @@ export default {
     const staging = env.STAGING_REQUIRE_STAFF === "true";
     let refreshedCookies: string[] = [];
     if (staging && !admin && !/^\/assets\/[^/]+\.(js|css)$/.test(url.pathname)) {
-      const session = await dispatchAdmin(
+      const session = await adminApi(
         new Request(new URL("/api/admin/session", url), { headers: request.headers }),
-        env,
       );
       if (!session.ok) {
         if (session.status === 401 || session.status === 403)

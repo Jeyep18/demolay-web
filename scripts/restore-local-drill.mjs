@@ -187,7 +187,12 @@ export function defaultAclQuery(defaults) {
     .join("\n");
 }
 
-export async function localDrill(recovery, source = "supabase_db_demolay-local-test") {
+// afterRestore (Phase 10 import) reads the verified copy before the container is removed.
+export async function localDrill(
+  recovery,
+  source = "supabase_db_demolay-local-test",
+  afterRestore = undefined,
+) {
   if (source !== "supabase_db_demolay-local-test") throw new Error("Unapproved schema fixture");
   const endpoint =
     process.env.DOCKER_CONTEXT || !process.env.DOCKER_HOST
@@ -404,6 +409,7 @@ export async function localDrill(recovery, source = "supabase_db_demolay-local-t
     const snapshot = await query("SET ROLE anon; select public.cms_public_snapshot();", "postgres");
     if (!snapshot || typeof snapshot !== "object") throw new Error("Public snapshot failed");
     await inspect();
+    if (afterRestore) await afterRestore({ query });
     return { ...counts, media: manifest.media.length, snapshotKeys: Object.keys(snapshot).length };
   } catch (error) {
     const sqlstate = error.message.match(

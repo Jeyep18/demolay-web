@@ -35,7 +35,9 @@ export const contentKindSchema = z.enum([
   "policy",
 ]);
 export type ContentKind = z.infer<typeof contentKindSchema>;
-export const payloadSchemas = {
+// Supabase content format: events and officers carry a YYYY-A|B termId. Kept for the Supabase admin
+// and for converting its snapshot (src/lib/legacy.ts) until cutover.
+export const legacyPayloadSchemas = {
   event: z
     .object({
       iso: day,
@@ -74,31 +76,41 @@ export const payloadSchemas = {
   settings: z.object({ body: paragraphs }).strict(),
   policy: z.object({ body: paragraphs }).strict(),
 };
-export const saveContentSchema = z
-  .object({
-    id: z.string().uuid().optional(),
-    kind: contentKindSchema,
-    slug: slugSchema,
-    title: required(),
-    payload: z.unknown(),
-    mediaIds: z.array(z.string().uuid()).max(20).default([]),
-    expectedVersion: z.number().int().positive().optional(),
-  })
-  .strict()
-  .superRefine((record, ctx) => {
-    const parsed = payloadSchemas[record.kind].safeParse(record.payload);
-    if (!parsed.success)
-      for (const issue of parsed.error.issues)
-        ctx.addIssue({ ...issue, path: ["payload", ...issue.path] });
-    if (record.id && !record.expectedVersion)
-      ctx.addIssue({
-        code: "custom",
-        path: ["expectedVersion"],
-        message: "Reload this draft before saving.",
-      });
-    if (new Set(record.mediaIds).size !== record.mediaIds.length)
-      ctx.addIssue({ code: "custom", path: ["mediaIds"], message: "Choose each photo once." });
-  });
+// Neon and visitor format (Phase 6, owner decision): an event's term comes from its date; officers carry a
+// plain-text term label.
+export const payloadSchemas = {
+  ...legacyPayloadSchemas,
+  event: legacyPayloadSchemas.event.omit({ termId: true }),
+  officer: legacyPayloadSchemas.officer.omit({ termId: true }).extend({ term: required(100) }),
+};
+const saveSchema = (schemas: typeof payloadSchemas | typeof legacyPayloadSchemas) =>
+  z
+    .object({
+      id: z.string().uuid().optional(),
+      kind: contentKindSchema,
+      slug: slugSchema,
+      title: required(),
+      payload: z.unknown(),
+      mediaIds: z.array(z.string().uuid()).max(20).default([]),
+      expectedVersion: z.number().int().positive().optional(),
+    })
+    .strict()
+    .superRefine((record, ctx) => {
+      const parsed = schemas[record.kind].safeParse(record.payload);
+      if (!parsed.success)
+        for (const issue of parsed.error.issues)
+          ctx.addIssue({ ...issue, path: ["payload", ...issue.path] });
+      if (record.id && !record.expectedVersion)
+        ctx.addIssue({
+          code: "custom",
+          path: ["expectedVersion"],
+          message: "Reload this draft before saving.",
+        });
+      if (new Set(record.mediaIds).size !== record.mediaIds.length)
+        ctx.addIssue({ code: "custom", path: ["mediaIds"], message: "Choose each photo once." });
+    });
+export const saveContentSchema = saveSchema(payloadSchemas);
+export const legacySaveContentSchema = saveSchema(legacyPayloadSchemas);
 export const actionSchema = z
   .object({
     id: z.string().uuid(),
@@ -187,6 +199,62 @@ export const financePayloadSchema = z
         message: "Financial rows must belong to this term and its projects.",
       });
   });
+// Published finance report (Phase 6): the snapshot fin.report_payload builds from verified entries.
+// Imported historical reports are converted to the same shape (src/lib/legacy.ts).
+const line = z
+  .object({
+    date: day,
+    kind: z.string().regex(/^[a-z_]{1,40}$/),
+    description: required(300),
+    category: required(100).nullable(),
+    amount_centavos: money,
+    project_id: z.string().min(1).max(100).nullable(),
+  })
+  .strict();
+export const reportPayloadSchema = z
+  .object({
+    term: z.object({ label: required(100), starts_on: day, ends_on: day }).strict(),
+    totals: z.object({ opening: money, income: money, expenses: money, closing: money }).strict(),
+    projects: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(100),
+            title: required(),
+            attribution: required().nullable(),
+            approved_budget_centavos: money.nullable(),
+            net_spent_centavos: z.number().int().min(-9_000_000_000_000).max(9_000_000_000_000),
+            event: z
+              .object({
+                id: z.string().min(1).max(100),
+                slug: slugSchema,
+                title: required(),
+                date: day,
+              })
+              .strict()
+              .nullable(),
+          })
+          .strict(),
+      )
+      .max(100),
+    income: z.array(line).max(2000),
+    expenses: z.array(line).max(2000),
+  })
+  .strict()
+  .refine(
+    (r) => r.totals.closing === r.totals.opening + r.totals.income - r.totals.expenses,
+    "Report totals do not reconcile.",
+  );
+export const financeReportSchema = z
+  .object({
+    id: z.string().min(1).max(100),
+    label: required(100),
+    basis: z.enum(["verified_ledger", "imported_historical"]),
+    version: z.number().int().positive(),
+    payload: reportPayloadSchema,
+    approved_at: z.string().max(40).nullable(),
+  })
+  .strict();
 export const saveFinanceSchema = z
   .object({
     payload: financePayloadSchema,

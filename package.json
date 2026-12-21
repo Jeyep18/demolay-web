@@ -11,6 +11,8 @@
     "lint": "eslint .",
     "snapshot": "node scripts/export-snapshot.mjs",
     "test:database": "node scripts/test-database.mjs",
+    "test:neon": "node scripts/test-neon-schema.mjs",
+    "test:neon:pg": "node scripts/test-neon-postgres.mjs",
     "test": "node --env-file-if-exists=.env.local --test tests/*.test.mjs",
     "test:security": "node --env-file-if-exists=.env.local --test tests/security.test.mjs tests/admin-edge.test.mjs tests/mfa-recovery.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs",
     "deploy": "wrangler deploy --config wrangler.jsonc",
@@ -19,7 +21,10 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "seroval": "1.6.9",
+    "seroval": "1.6.12",
+    "minimatch@10": "11.0.19",
+    "undici": "7.30.5",
+    "ws": "8.23.4",
     "brace-expansion@1": "1.1.21",
     "brace-expansion@5": "5.0.12",
     "js-yaml": "4.3.2",
@@ -29,6 +34,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
+    "@neondatabase/serverless": "1.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",
@@ -62,6 +68,7 @@
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-start": "1.168.60",
     "@tanstack/router-plugin": "1.168.23",
+    "better-auth": "1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -79,9 +86,10 @@
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",
     "tw-animate-css": "^1.3.4",
+    "uqr": "0.1.3",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^3.24.2"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
@@ -98,10 +106,11 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "nitro": "3.0.260603-beta",
+    "pg": "8.23.1",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5",
+    "vite": "8.1.7",
     "wrangler": "4.151.0"
   }
 }

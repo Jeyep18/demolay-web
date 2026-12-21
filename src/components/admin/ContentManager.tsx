@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArticleBody, EventMetadata, StoryHero, StorySections } from "@/components/ContentStory";
 import { eventStatus, formatDate } from "@/lib/finance";
-import { payloadSchemas } from "@/lib/cms-schema";
+import { legacyPayloadSchemas, payloadSchemas } from "@/lib/cms-schema";
+import { upgradeContent } from "@/lib/legacy";
 import {
   type Api,
   type Content,
@@ -107,8 +108,37 @@ const fields: Record<
   settings: [],
   policy: [],
 };
+// Neon (Phase 6): events take their term from the date; officers carry a plain-text term label.
+const fieldsFor = (kind: Kind, neon: boolean) =>
+  neon
+    ? fields[kind].flatMap((field) =>
+        field.key !== "termId"
+          ? [field]
+          : kind === "officer"
+            ? [
+                {
+                  key: "term",
+                  label: "Officer term",
+                  required: true,
+                  hint: "For example 2026–2027 term.",
+                },
+              ]
+            : [],
+      )
+    : fields[kind];
 
-export function ContentManager({ api, kind, owner }: { api: Api; kind: Kind; owner: boolean }) {
+export function ContentManager({
+  api,
+  kind,
+  owner,
+  neon = false,
+}: {
+  api: Api;
+  kind: Kind;
+  owner: boolean;
+  // Neon removes archived images from publication with the archive itself, so no cleanup step exists.
+  neon?: boolean;
+}) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -125,6 +155,7 @@ export function ContentManager({ api, kind, owner }: { api: Api; kind: Kind; own
         kind={kind}
         initial={record}
         owner={owner}
+        neon={neon}
         close={() => {
           setRecord(undefined);
           list.reload();
@@ -227,12 +258,14 @@ function ContentEditor({
   kind,
   initial,
   owner,
+  neon,
   close,
 }: {
   api: Api;
   kind: Kind;
   initial: Content | null;
   owner: boolean;
+  neon: boolean;
   close: () => void;
 }) {
   const [saved, setSaved] = useState(initial);
@@ -279,7 +312,7 @@ function ContentEditor({
     setError("");
     setSuccess("");
     try {
-      const validation = payloadSchemas[kind].safeParse(payload);
+      const validation = (neon ? payloadSchemas : legacyPayloadSchemas)[kind].safeParse(payload);
       if (!validation.success) {
         setError(
           validation.error.issues
@@ -434,7 +467,7 @@ function ContentEditor({
                 </>
               )}
             </Field>
-            {fields[kind].map((field) =>
+            {fieldsFor(kind, neon).map((field) =>
               field.multiline ? (
                 <ParagraphField
                   key={field.key}
@@ -642,7 +675,7 @@ function ContentEditor({
                 >
                   Archive
                 </Button>
-                {saved.status === "archived" && (
+                {saved.status === "archived" && !neon && (
                   <Button
                     variant="outline"
                     disabled={busy}
@@ -685,9 +718,9 @@ function ContentPreview({ api, record }: { api: Api; record: Content }) {
     : [];
   const first = images[0];
   const image = first ? `/api/admin/media/preview?id=${encodeURIComponent(first.id)}` : undefined;
-  const article =
-    record.kind === "article" ? payloadSchemas.article.safeParse(record.payload) : null;
-  const event = record.kind === "event" ? payloadSchemas.event.safeParse(record.payload) : null;
+  const { payload } = upgradeContent(record);
+  const article = record.kind === "article" ? payloadSchemas.article.safeParse(payload) : null;
+  const event = record.kind === "event" ? payloadSchemas.event.safeParse(payload) : null;
   return (
     <div className="admin-preview">
       <p className="admin-help">
