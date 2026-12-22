@@ -368,7 +368,8 @@ function ContentEditor({
       });
       setSaved(result);
       setWarning(result.warning || "");
-      setReason("");
+      // Submitting keeps the reason, so an owner can go straight on to publish.
+      if (action !== "submit") setReason("");
       setSuccess(
         action === "publish"
           ? "Approved for publication. Public pages update after a successful rebuild."
@@ -652,18 +653,22 @@ function ContentEditor({
                 value={reason}
                 required
                 onChange={setReason}
-                hint="Required for the audit record. Verify your authenticator again if requested."
+                hint="At least 5 characters, kept in the audit record. Verify your authenticator again if requested."
               />
               <div className="admin-actions">
                 <Button
-                  disabled={dirty || busy || !reason.trim() || saved.status !== "submitted"}
+                  disabled={
+                    dirty || busy || reason.trim().length < 5 || saved.status !== "submitted"
+                  }
                   onClick={() => transition("publish")}
                 >
                   Approve and publish
                 </Button>
                 <Button
                   variant="destructive"
-                  disabled={dirty || busy || !reason.trim() || saved.status === "archived"}
+                  disabled={
+                    dirty || busy || reason.trim().length < 5 || saved.status === "archived"
+                  }
                   onClick={() => {
                     if (
                       window.confirm(
