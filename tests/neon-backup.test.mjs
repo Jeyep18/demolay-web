@@ -1,5 +1,5 @@
 // Phase 8 restore drill on real PostgreSQL: back up a seeded database as the app_backup login into
-// an in-memory Drive and R2, restore into an empty database and compare. Skipped unless
+// an in-memory Drive and media store, restore into an empty database and compare. Skipped unless
 // NEON_TEST_DATABASE_URL is set.
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
@@ -59,7 +59,7 @@ const downloads = [];
 const deps = (extra = {}) => ({
   client: backup,
   drive,
-  r2: async (key) => {
+  readMedia: async (key) => {
     downloads.push(key);
     return objects.get(key);
   },
@@ -197,22 +197,22 @@ test(
 );
 
 test(
-  "a changed R2 object stops the backup and is recorded as a failure",
+  "a changed stored file stops the backup and is recorded as a failure",
   { skip: !serverUrl },
   async () => {
     await source.owner.query(
       `insert into fin.receipt(entry_id, r2_key, sha256, content_type, bytes, uploaded_by)
-     select entry_id, 'receipts/r2.pdf', $1, 'application/pdf', 5, uploaded_by from fin.receipt limit 1`,
+     select entry_id, 'receipts/changed.pdf', $1, 'application/pdf', 5, uploaded_by from fin.receipt limit 1`,
       ["0".repeat(64)],
     );
-    objects.set("receipts/r2.pdf", Buffer.from("other"));
+    objects.set("receipts/changed.pdf", Buffer.from("other"));
     await assert.rejects(performNeonBackup(env, deps()), /does not match its recorded hash/);
     const last = (
       await source.owner.query("select status from ops.backup_run order by created_at desc limit 1")
     ).rows[0];
     assert.equal(last.status, "failure");
     await source.owner.query("alter table fin.receipt disable trigger user");
-    await source.owner.query("delete from fin.receipt where r2_key = 'receipts/r2.pdf'");
+    await source.owner.query("delete from fin.receipt where r2_key = 'receipts/changed.pdf'");
     await source.owner.query("alter table fin.receipt enable trigger user");
   },
 );

@@ -2,13 +2,8 @@ import { spawn } from "node:child_process";
 import pg from "pg";
 import { access, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
-import {
-  collect,
-  fetchMedia,
-  recordOutcome,
-  wranglerDownload,
-  writeSnapshot,
-} from "./neon-publisher.mjs";
+import { collect, fetchMedia, recordOutcome, writeSnapshot } from "./neon-publisher.mjs";
+import { kvMedia } from "./media-store.mjs";
 import { prepareVisitorPackage } from "./visitor-package.mjs";
 import { verifyVisitor, verifyVisitorPackage } from "./verify-visitor.mjs";
 import { upgradeSnapshot } from "../src/lib/legacy.ts";
@@ -94,7 +89,7 @@ if (neon) {
     connectionTimeoutMillis: 15000,
     statement_timeout: 30000,
   });
-  const bucket = required("R2_MEDIA_BUCKET");
+  const media = kvMedia(required("KV_MEDIA_NAMESPACE_ID"));
   await client.connect();
   const work = await collect(client);
   if (!work.jobs.length && process.env.FORCE_PUBLISH !== "true") {
@@ -107,7 +102,7 @@ if (neon) {
     : `local-${new Date().toISOString()}`;
   try {
     await writeSnapshot(work.snapshot);
-    await fetchMedia(work.media, wranglerDownload(bucket));
+    await fetchMedia(work.media, media.get);
     await run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "build"], {
       VITE_CMS_REMOTE_MEDIA: "false",
       VITE_SUPABASE_URL: "",

@@ -1,5 +1,5 @@
 // Finance routes end to end on real PostgreSQL: the admin Worker handler, the SQL gate, the ledger
-// triggers and an in-memory R2 bucket. Skipped unless NEON_TEST_DATABASE_URL is set.
+// triggers and an in-memory KV namespace. Skipped unless NEON_TEST_DATABASE_URL is set.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import pg from "pg";
@@ -27,12 +27,14 @@ const MEDIA = {
   async put(key, value) {
     bucket.set(key, new Uint8Array(value));
   },
-  async get(key) {
+  async get(key, type) {
+    assert.equal(type, "stream");
     const value = bucket.get(key);
-    return value ? { body: new Blob([value]).stream() } : null;
+    return value ? new Blob([value]).stream() : null;
   },
-  async delete(keys) {
-    for (const key of [keys].flat()) bucket.delete(key);
+  async delete(key) {
+    assert.equal(typeof key, "string", "KV deletes one key at a time");
+    bucket.delete(key);
   },
 };
 

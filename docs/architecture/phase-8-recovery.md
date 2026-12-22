@@ -1,12 +1,12 @@
 # Phase 8 — Backups, recovery and alerts on Neon
 
-Status: implemented locally and tested on real PostgreSQL 17 with in-memory Drive and R2. Nothing hosted
+Status: implemented locally and tested on real PostgreSQL 17 with in-memory Drive and media store. Nothing hosted
 has changed. The live backup workflow keeps its Supabase path until `CMS_MODE=neon`. Read
 [phase-7-publication.md](phase-7-publication.md) first.
 
 ## Owner decisions
 
-- Every backup includes all R2 files: photo originals, public derivatives and receipts.
+- Every backup includes all stored files: photo originals, public derivatives and receipts.
 - The owner runs a restore drill every three months and after any schema migration.
 - Alerts only (GitHub failure emails and the existing heartbeat service); no admin screen change.
 
@@ -14,7 +14,7 @@ has changed. The live backup workflow keeps its Supabase path until `CMS_MODE=ne
 
 | Path                                 | Change                                                                      |
 | ------------------------------------ | --------------------------------------------------------------------------- |
-| `scripts/neon-backup.mjs`            | Daily encrypted backup of the database and R2 media as `app_backup`         |
+| `scripts/neon-backup.mjs`            | Daily encrypted backup of the database and KV media as `app_backup`         |
 | `scripts/neon-restore.mjs`           | Restore into an empty database, with built-in verification; media to folder |
 | `scripts/neon-health.mjs`            | Fails when backups or publication stall for 30 hours                        |
 | `.github/workflows/backup.yml`       | Neon steps when `CMS_MODE=neon`; Supabase steps unchanged otherwise         |
@@ -37,7 +37,7 @@ The Drive storage, encryption (the offline owner's RSA public key plus AES-GCM),
   identity columns of `auth.account`), rate counters and the migration table. A table `app_backup` cannot
   read fails the backup; it is never skipped silently.
 - **Media.** Each file is named in Drive from a keyed hash of its recorded SHA-256, so unchanged files are
-  neither downloaded from R2 nor uploaded again. A downloaded file must match its recorded hash.
+  neither downloaded from KV nor uploaded again. A downloaded file must match its recorded hash.
 - **Records.** Each run calls `ops.record_backup` (success or failure). A run's own success row is written
   after its snapshot, so it appears in the next backup.
 
@@ -61,7 +61,7 @@ all staff, who enrol again on first sign-in.
 4. It must report "Database restored and verified". Note the date, then delete the container and the
    media folder.
 
-For a real recovery, the target is a new Neon branch or project; add `--r2-bucket <bucket>` to upload the
+For a real recovery, the target is a new Neon branch or project; add `--kv-namespace <id>` to upload the
 media. Both need separate authorization.
 
 ## Recovery targets
@@ -80,8 +80,8 @@ history, which helps with recent mistakes but does not replace the backups.
 
 1. Neon: create a login role in `app_backup` with a generated password. Store its connection string, with
    `sslmode=require`, as `BACKUP_NEON_URL` in the GitHub `backup` environment.
-2. Cloudflare: create a read-only R2 token for the media bucket as `BACKUP_R2_READ_TOKEN` in the `backup`
-   environment; set `R2_MEDIA_BUCKET` and `CLOUDFLARE_ACCOUNT_ID` there.
+2. Cloudflare: create a Workers KV Storage read token as `BACKUP_KV_READ_TOKEN` in the `backup`
+   environment; set `KV_MEDIA_NAMESPACE_ID` and `CLOUDFLARE_ACCOUNT_ID` there.
 3. Reuse the existing backup key, index key, Drive and heartbeat secrets.
 4. After `CMS_MODE=neon`, run the backup workflow manually with "create snapshot", then run the first
    restore drill.
@@ -90,13 +90,13 @@ history, which helps with recent mistakes but does not replace the backups.
 
 - The backup is limited to 64 MiB per encrypted file, which is far above the chapter's database size.
 - Media downloads run one at a time through wrangler.
-- Not yet run against hosted Neon, R2 or Drive.
+- Not yet run against hosted Neon, KV or Drive.
 
 ## Verification
 
 - `tests/neon-backup.test.mjs` (PostgreSQL 17): 5 tests.
   - The backup excludes secrets and unchanged media is not downloaded again.
-  - A changed R2 file stops the backup and is recorded as a failure.
+  - A changed stored file stops the backup and is recorded as a failure.
   - The restore matches the source table by table, with the same public snapshot and term totals; MFA is
     reset and the ID counters continue.
   - A wrong key, a tampered file and different migrations are refused.

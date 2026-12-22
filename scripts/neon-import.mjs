@@ -1,17 +1,16 @@
-// Phase 10: imports a Supabase recovery into an empty Neon database and private R2 bucket.
+// Phase 10: imports a Supabase recovery into an empty Neon database and private KV namespace.
 // The source is the disposable local drill container restored from the encrypted Supabase backup,
 // so no live Supabase credentials are needed. Everything loads in one transaction and is checked
-// (row by row, public snapshot and R2 hashes) before it commits.
+// (row by row, public snapshot and media hashes) before it commits.
 import { createHash } from "node:crypto";
-import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import pg from "pg";
 import { applyMigrations } from "../db/migrate.mjs";
 import { driveClient, isMain, main, required } from "./backup-lib.mjs";
 import { checkStale } from "./backup-stale.mjs";
+import { kvMedia } from "./media-store.mjs";
 import { recover } from "./restore.mjs";
 import { assertRecoveryPoint, localDrill } from "./restore-local-drill.mjs";
 import {
@@ -295,7 +294,7 @@ export async function importSupabase({ source, target, readMedia, upload, downlo
     for (const [key, bytes] of plan.files) {
       await upload(key, bytes);
       if (sha256(await download(key)) !== sha256(bytes))
-        throw new Error(`R2 object ${key} does not match`);
+        throw new Error(`Stored file ${key} does not match`);
     }
     await target.query("commit");
   } catch (error) {
@@ -309,23 +308,12 @@ export async function importSupabase({ source, target, readMedia, upload, downlo
   };
 }
 
-const execFileAsync = promisify(execFile);
-const wrangler = (args) =>
-  execFileAsync(
-    process.execPath,
-    ["node_modules/wrangler/bin/wrangler.js", "r2", "object", ...args, "--remote"],
-    {
-      timeout: 120000,
-      encoding: "buffer",
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
-
 if (isMain(import.meta.url))
   await main(async () => {
-    const [flag, bucket] = process.argv.slice(2);
-    if (flag !== "--r2-bucket" || !bucket)
-      throw new Error("Missing import arguments: --r2-bucket BUCKET");
+    const [flag, namespace] = process.argv.slice(2);
+    if (flag !== "--kv-namespace" || !namespace)
+      throw new Error("Missing import arguments: --kv-namespace ID");
+    const media = kvMedia(namespace);
     const privateKey = await readFile(required(process.env, "RESTORE_PRIVATE_KEY_FILE"), "utf8");
     const indexKey = await readFile(required(process.env, "RESTORE_INDEX_KEY_FILE"), "utf8");
     const drive = await driveClient(process.env);
@@ -355,9 +343,9 @@ if (isMain(import.meta.url))
           upload: async (key, bytes) => {
             const file = join(scratch, "object");
             await writeFile(file, bytes, { mode: 0o600 });
-            await wrangler(["put", `${bucket}/${key}`, "--file", file]);
+            await media.put(key, file);
           },
-          download: async (key) => (await wrangler(["get", `${bucket}/${key}`, "--pipe"])).stdout,
+          download: media.get,
         }).catch((error) => {
           failure = error;
         });

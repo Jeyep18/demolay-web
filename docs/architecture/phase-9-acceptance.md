@@ -8,7 +8,7 @@ cutover. Read [phase-8-recovery.md](phase-8-recovery.md) first.
 
 - The report payload names a linked event by its live publication (recommended fix, approved with the plan; migration 0012).
 - The sign-in CPU overage on Workers Free is accepted (2026-12-22): stay on Free and monitor sign-in errors (see Limits).
-- R2 will use a payment method and a billing alert, and stay under the free 10 GB (2026-12-22).
+- Media is stored in Workers KV instead of R2, which needs a payment method (2026-12-22, migration 0013).
 
 ## What changed
 
@@ -45,14 +45,14 @@ Evidence: **T** automated test, **S** script, **B** browser review (this phase),
 | Admin          | Owner-only actions refused for other roles; owner cannot reset their own MFA                  | T `test:neon` (243), `staff-auth`                        | Local pass |
 | Admin          | Signed-out screen: labelled, no phone overflow                                                | B (signed-in screens need Google sign-in)                | Local pass |
 | Admin          | Signed-in screens on a phone; first owner enrolment; break-glass                              | —                                                        | **Hosted** |
-| Content/media  | Upload type, size and hourly limits; 8 GB ceiling; private R2 keys from the server            | T `content-api.test.mjs`; R                              | Local pass |
-| Content/media  | Cloudflare Images conversion and R2 bindings                                                  | — (needs R2 enabled)                                     | **Hosted** |
+| Content/media  | Upload type, size and hourly limits; 900 MB ceiling; private KV keys from the server          | T `content-api.test.mjs`; R                              | Local pass |
+| Content/media  | Cloudflare Images conversion and KV bindings                                                  | — (needs the KV namespace)                               | **Hosted** |
 | Finance        | Independent review of entries, budgets, reconciliations and reports                           | T `finance-api`, `test:neon`                             | Local pass |
 | Finance        | A term closes only on a reviewed reconciliation that matches the ledger                       | T `finance-api`                                          | Local pass |
 | Finance        | Visitors see approved, published reports with verified entries only; no receipts or accounts  | T `finance-api`, `test:neon`, `publisher`                | Local pass |
 | Finance        | Reports name events by their live publication                                                 | T `finance-api` (new)                                    | Local pass |
 | Publication    | Jobs, retry on failure, reports stay pending until a build succeeds                           | T `publisher.test.mjs`                                   | Local pass |
-| Publication    | Daily run downloads R2 media and deploys the visitor Worker                                   | —                                                        | **Hosted** |
+| Publication    | Daily run downloads KV media and deploys the visitor Worker                                   | —                                                        | **Hosted** |
 | Backup/restore | One consistent snapshot; secrets excluded; media deduplicated by hash                         | T `neon-backup.test.mjs`                                 | Local pass |
 | Backup/restore | Restore matches source table by table and public snapshot; MFA reset                          | T `neon-backup.test.mjs`                                 | Local pass |
 | Backup/restore | Health alerts for stalled backups and publication                                             | T `neon-backup.test.mjs`                                 | Local pass |
@@ -75,7 +75,7 @@ restore reproduces the same public snapshot (`neon-backup`).
 | CPU, 10 ms per request (Free)      | Hosted (Phase 3): sign-in callback 61–73 ms, enrol 51 ms, verify 9–21 ms, other calls 3–7 ms; visitor serves static files | **Over on sign-in**    |
 | GitHub Actions minutes             | Public repository: free on standard runners                                                                               | No limit               |
 | Neon Free (0.5 GB, compute hours)  | Chapter data is far below; one daily publish and backup run                                                               | Ample (confirm hosted) |
-| R2 (10 GB free, then billed)       | 8 GB media ceiling set in Phase 4                                                                                         | Free tier, with alert  |
+| KV (1 GB free, then refused)       | 900 MB media ceiling (migration 0013)                                                                                     | Never billed on Free   |
 
 ## Security review
 
@@ -86,7 +86,7 @@ SECURITY DEFINER SQL function. No finding reached the confidence bar. Areas chec
 - Grants: EXECUTE revoked from PUBLIC; internal helpers granted to no application role;
   `search_path=''` on every definer function.
 - Sessions, MFA, CSRF and origin checks, and the owner, treasurer and reviewer separation.
-- R2 keys built on the server; receipts served as attachments with `CSP: sandbox`; types from file bytes.
+- Storage keys built on the server; receipts served as attachments with `CSP: sandbox`; types from file bytes.
 - The public snapshot reads only the three `security_barrier` views.
 - Workflows: the pull-request workflow has no secrets; scheduled workflows sit behind an environment
   gate; scripts log fixed messages only (the repository and its logs are public).

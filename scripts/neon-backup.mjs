@@ -1,12 +1,8 @@
-// Phase 8: encrypted daily backup of the Neon database and private R2 media to Google Drive.
+// Phase 8: encrypted daily backup of the Neon database and private KV media to Google Drive.
 // Runs as the read-only app_backup login. Reuses the Supabase backup's encryption, authenticated
 // index, retention and heartbeat (scripts/backup-lib.mjs, scripts/backup.mjs).
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 import pg from "pg";
 import {
   backupCodeRevision,
@@ -22,6 +18,7 @@ import {
   verifyIndex,
 } from "./backup-lib.mjs";
 import { retain } from "./backup.mjs";
+import { kvMedia } from "./media-store.mjs";
 
 export const SCHEMAS = ["app", "auth", "fin", "ops"];
 // Never backed up: sessions, sign-in tokens, authenticator secrets, rate counters. Migrations are
@@ -91,31 +88,6 @@ export async function exportData(client) {
   }
 }
 
-const execFileAsync = promisify(execFile);
-export const wranglerGet = (bucket) => async (key) => {
-  const directory = await mkdtemp(join(tmpdir(), "demolay-r2-"));
-  try {
-    const file = join(directory, "object");
-    await execFileAsync(
-      process.execPath,
-      [
-        "node_modules/wrangler/bin/wrangler.js",
-        "r2",
-        "object",
-        "get",
-        `${bucket}/${key}`,
-        "--file",
-        file,
-        "--remote",
-      ],
-      { timeout: 120000 },
-    );
-    return await readFile(file);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-};
-
 export async function performNeonBackup(env = process.env, deps = {}) {
   const id = randomUUID();
   const createdAt = new Date().toISOString();
@@ -138,7 +110,7 @@ export async function performNeonBackup(env = process.env, deps = {}) {
     if (Buffer.from(secret, "base64").length < 32)
       throw new Error("Index key must be at least 32 random bytes");
     const drive = deps.drive ?? (await driveClient(env));
-    const r2 = deps.r2 ?? wranglerGet(required(env, "R2_MEDIA_BUCKET"));
+    const readMedia = deps.readMedia ?? kvMedia(required(env, "KV_MEDIA_NAMESPACE_ID")).get;
 
     const existing = await drive.list();
     const trusted = new Map();
@@ -174,7 +146,7 @@ export async function performNeonBackup(env = process.env, deps = {}) {
       );
       if (file) hashes.set(file.id, trusted.get(file.id));
       else {
-        const content = await r2(item.key);
+        const content = await readMedia(item.key);
         if (sha(content) !== item.sha256)
           throw new Error("A stored file does not match its recorded hash");
         const result = await put(name, content, "media");

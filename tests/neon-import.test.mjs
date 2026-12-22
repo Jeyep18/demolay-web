@@ -1,5 +1,5 @@
 // Phase 10: Supabase-to-Neon import. The Supabase side is the repository schema on PGlite with
-// fictional data; the Neon side is a fresh PostgreSQL 17 database; R2 is in memory.
+// fictional data; the Neon side is a fresh PostgreSQL 17 database; the media store is in memory.
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { after, test } from "node:test";
@@ -107,11 +107,11 @@ test(
     const { db, source } = await supabaseSource();
     try {
       const target = await emptyTarget();
-      const r2 = bucket();
-      const result = await importSupabase({ source, target: target.owner, readMedia, ...r2 });
+      const store = bucket();
+      const result = await importSupabase({ source, target: target.owner, readMedia, ...store });
       const sql = async (text) => (await target.owner.query(text)).rows;
       assert.equal(result.files, 4);
-      assert.deepEqual([...r2.objects.keys()].sort(), [
+      assert.deepEqual([...store.objects.keys()].sort(), [
         `derivatives/${READY}.webp`,
         `derivatives/${PENDING}.webp`,
         `originals/${READY}`,
@@ -182,7 +182,7 @@ test(
 );
 
 test(
-  "refuses media in flight, missing files and a changed R2 object",
+  "refuses media in flight, missing files and a changed stored file",
   { skip: !serverUrl },
   async () => {
     const promoting = await supabaseSource({ mediaStatus: "promoting" });
