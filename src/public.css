@@ -729,7 +729,7 @@
 .expense-ledger-head,
 .expense-line {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) minmax(120px, 0.7fr) 90px;
+  grid-template-columns: 140px minmax(0, 1fr) 110px;
   gap: 20px;
   align-items: start;
 }
@@ -749,7 +749,6 @@
   color: var(--chapter-muted);
   margin-top: 6px;
 }
-.expense-owner,
 .expense-date {
   color: var(--chapter-muted);
 }
@@ -819,7 +818,7 @@
   }
   .expense-ledger-head,
   .expense-line {
-    grid-template-columns: 105px minmax(0, 1fr) minmax(90px, 0.7fr) 75px;
+    grid-template-columns: 105px minmax(0, 1fr) 90px;
     gap: 12px;
   }
 }
@@ -939,8 +938,7 @@
     grid-column: 2;
     grid-row: 1;
   }
-  .expense-date,
-  .expense-owner {
+  .expense-date {
     grid-column: 1/-1;
     font-size: 10px;
   }
@@ -1189,6 +1187,8 @@ figcaption a {
   font-weight: 500;
   font-size: 13px;
   cursor: pointer;
+  /* Padding, not flex, so the disclosure marker stays. */
+  padding-block: 11px;
 }
 .story-toc nav {
   display: grid;
@@ -1441,6 +1441,11 @@ html[data-chapter-theme="dark"] .over-budget {
   justify-content: space-between;
   gap: 20px;
   font-size: 13px;
+}
+.back-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 .split-section {
   display: grid;

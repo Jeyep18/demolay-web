@@ -3,6 +3,9 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleAdminApi } from "./server/admin-api";
+import { contentRoutes } from "./server/content-api";
+import { financeRoutes } from "./server/finance-api";
+import { handleStaffApi } from "./server/staff-auth";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -49,7 +52,23 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       if (new URL(request.url).pathname.startsWith("/api/")) {
-        return await handleAdminApi(request, { ...process.env, ...(typeof env === "object" && env ? env : {}) });
+        const adminEnv = {
+          ...process.env,
+          ...(typeof env === "object" && env ? env : {}),
+        } as Record<string, string | undefined>;
+        return adminEnv["ADMIN_BACKEND"] === "neon"
+          ? await handleStaffApi(
+              request,
+              adminEnv,
+              ctx as Parameters<typeof handleStaffApi>[2],
+              undefined,
+              // Bindings (MEDIA, IMAGES) come from env; process.env only supplies strings.
+              [
+                ...contentRoutes((env ?? {}) as Parameters<typeof contentRoutes>[0]),
+                ...financeRoutes((env ?? {}) as Parameters<typeof financeRoutes>[0]),
+              ],
+            )
+          : await handleAdminApi(request, adminEnv);
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

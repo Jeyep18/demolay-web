@@ -26,10 +26,7 @@ export function CardCarousel({
   const [paused, setPaused] = useState(false);
   const count = cards.length;
 
-  const go = useCallback(
-    (dir: 1 | -1) => setIndex((i) => (i + dir + count) % count),
-    [count],
-  );
+  const go = useCallback((dir: 1 | -1) => setIndex((i) => (i + dir + count) % count), [count]);
 
   useEffect(() => {
     if (paused || count < 2) return;

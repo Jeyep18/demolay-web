@@ -9,6 +9,7 @@ import {
 } from "../src/server/admin-api.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { termSummary } from "../src/lib/finance.ts";
+import { upgradeSnapshot } from "../src/lib/legacy.ts";
 import { saveContentSchema, pesosToCentavos } from "../src/lib/cms-schema.ts";
 
 test("administration fails closed without configuration, with foreign origin, and without production rate controls", async () => {
@@ -346,14 +347,18 @@ test("published snapshots reject private/draft fields and keep reused financial 
     media: [],
     finance: [report("A", 100, 30), report("B", 70, 20)],
   };
-  const data = readPublicSnapshot(snapshot, "");
+  // Each report keeps its own projects, so a reused ID never mixes terms.
+  const upgraded = upgradeSnapshot(snapshot);
+  const data = readPublicSnapshot(upgraded, "");
   assert.deepEqual(
-    data.terms.map((term) => termSummary(term, data.income, data.projects, data.expenses).balance),
-    [70, 50],
+    data.reports.map((r) => [r.totals.closing, termSummary(r).spent]),
+    [
+      [70, 30],
+      [50, 20],
+    ],
   );
-  assert.equal(new Set(data.projects.map((p) => p.id)).size, 2);
   assert.equal(
-    snapshotSchema.safeParse({ ...snapshot, staff: [{ email: "private@example.com" }] }).success,
+    snapshotSchema.safeParse({ ...upgraded, staff: [{ email: "private@example.com" }] }).success,
     false,
   );
 });

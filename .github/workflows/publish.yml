@@ -42,12 +42,12 @@ jobs:
         if: github.event_name != 'workflow_dispatch' && steps.queue.outputs.needed != 'true' && (vars.CMS_MODE != 'supabase' || vars.WEBSITE_PUBLISH_TARGET == 'visitor')
         run: npx --yes --package=node@24.14.0 node scripts/check-visitor-calendar.mjs
       - name: Verify Node and install locked dependencies
-        if: github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
+        if: vars.CMS_MODE == 'neon' || github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
         run: |
           npx --yes --package=node@24.14.0 node --version
           npx --yes bun@1.4.3 install --frozen-lockfile
       - name: Verify security and database boundaries
-        if: github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
+        if: vars.CMS_MODE == 'neon' || github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
         run: |
           npx --yes bun@1.4.3 audit
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
@@ -55,9 +55,12 @@ jobs:
           npx --yes --package=node@24.14.0 node --test tests/chapter-events.test.mjs
           npx --yes --package=node@24.14.0 node --test tests/security.test.mjs tests/admin-edge.test.mjs tests/mfa-recovery.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/visitor-worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs
       - name: Rebuild and deploy only approved content
-        if: github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
+        if: vars.CMS_MODE == 'neon' || github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
         env:
-          PUBLISH_SOURCE: ${{ vars.CMS_MODE == 'supabase' && 'supabase' || 'static' }}
+          # Neon mode installs every run; scripts/publish.mjs reads ops.publication_job and exits when idle.
+          PUBLISH_SOURCE: ${{ vars.CMS_MODE == 'supabase' && 'supabase' || vars.CMS_MODE == 'neon' && 'neon' || 'static' }}
+          NEON_PUBLISHER_URL: ${{ vars.CMS_MODE == 'neon' && secrets.NEON_PUBLISHER_URL || '' }}
+          R2_MEDIA_BUCKET: ${{ vars.CMS_MODE == 'neon' && vars.R2_MEDIA_BUCKET || '' }}
           WEBSITE_PUBLISH_TARGET: ${{ vars.CMS_MODE == 'supabase' && vars.WEBSITE_PUBLISH_TARGET || 'visitor' }}
           SUPABASE_URL: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_URL || '' }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_PUBLISHABLE_KEY || '' }}

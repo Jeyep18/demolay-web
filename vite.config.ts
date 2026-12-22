@@ -8,16 +8,23 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from "vite";
 
 export default defineConfig({
-  plugins: [{
-    name: "chapter-server-development-environment",
-    config(_config, { mode, command }) {
-      if (command !== "serve") return;
-      const values = loadEnv(mode, process.cwd(), "");
-      for (const key of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "APP_ORIGIN", "SESSION_SECRET"]) {
-        if (values[key]) process.env[key] = values[key];
-      }
+  plugins: [
+    {
+      name: "chapter-server-development-environment",
+      config(_config, { mode, command }) {
+        if (command !== "serve") return;
+        const values = loadEnv(mode, process.cwd(), "");
+        for (const key of [
+          "SUPABASE_URL",
+          "SUPABASE_PUBLISHABLE_KEY",
+          "APP_ORIGIN",
+          "SESSION_SECRET",
+        ]) {
+          if (values[key]) process.env[key] = values[key];
+        }
+      },
     },
-  }],
+  ],
   tanstackStart: {
     // The Nitro Cloudflare output is prerendered by scripts/prerender.mjs.
     prerender: { enabled: false },

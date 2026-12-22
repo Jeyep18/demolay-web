@@ -67,7 +67,8 @@ test("manual snapshot opt-in does not enable disabled backup schedules or defaul
             github: { event_name: event },
             inputs: { create_snapshot: requested },
           },
-          { timeout: 100 },
+          // Bound runaway expressions while allowing for parallel test workers on Windows.
+          { timeout: 1000 },
         ),
       ),
       expected,

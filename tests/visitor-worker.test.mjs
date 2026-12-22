@@ -15,7 +15,10 @@ test("visitor pages are indexable and staff routes never reach an admin service"
   const request = (path, method = "GET") =>
     visitor.fetch(new Request("https://chapter.example" + path, { method }), env);
   assert.equal((await request("/events")).headers.get("X-Robots-Tag"), null);
-  assert.doesNotMatch((await request("/events")).headers.get("Content-Security-Policy") ?? "", /supabase\.co/i);
+  assert.doesNotMatch(
+    (await request("/events")).headers.get("Content-Security-Policy") ?? "",
+    /supabase\.co/i,
+  );
   assert.equal(fetched.pop(), "/events/index.html");
   fetched.pop();
   assert.equal((await request("/sitemap.xml")).status, 200);

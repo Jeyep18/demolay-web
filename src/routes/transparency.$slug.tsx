@@ -2,19 +2,13 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
 import { BudgetStatus } from "@/components/ContentCards";
-import { events, terms } from "@/data/content";
-import {
-  eventFinanceSummary,
-  formatMoney,
-  formatDate,
-  termLabel,
-  eventStatus,
-} from "@/lib/finance";
+import { events, reports } from "@/data/content";
+import { eventFinanceSummary, formatMoney, formatDate, eventStatus } from "@/lib/finance";
 
 export const Route = createFileRoute("/transparency/$slug")({
   loader: ({ params }) => {
     const event = events.find((item) => item.slug === params.slug);
-    const report = eventFinanceSummary(params.slug);
+    const report = eventFinanceSummary(params.slug, reports);
     if (!event || !report) throw notFound();
     return { event };
   },
@@ -25,9 +19,7 @@ export const Route = createFileRoute("/transparency/$slug")({
     <PublicPage>
       <PageIntro eyebrow="Transparency" title="Report unavailable.">
         No financial records are available for this activity.{" "}
-        <Link to="/transparency">
-          Back to transparency
-        </Link>
+        <Link to="/transparency">Back to transparency</Link>
       </PageIntro>
     </PublicPage>
   ),
@@ -35,44 +27,42 @@ export const Route = createFileRoute("/transparency/$slug")({
 });
 function ExpenseReport() {
   const { event } = Route.useLoaderData();
-  const report = eventFinanceSummary(event.slug)!;
-  const term = terms.find((item) => item.id === event.termId)!;
+  const summary = eventFinanceSummary(event.slug, reports)!;
+  const term = summary.report;
   return (
     <PublicPage>
-      <PageIntro eyebrow={`${termLabel(term)} · Expense report`} title={event.title}>
+      <PageIntro eyebrow={`${term.label} · Expense report`} title={event.title}>
         {eventStatus(event)} · {formatDate(event.iso)}. Project and supporting fundraising expenses,
         recorded together.
       </PageIntro>
       <div className="public-section expense-workspace">
-        <Link
-          className="finance-back"
-          to="/transparency"
-          search={{ year: term.year, term: term.half }}
-        >
-          <ArrowLeft aria-hidden="true" /> {termLabel(term)} dashboard
+        <Link className="finance-back" to="/transparency" search={{ term: term.slug }}>
+          <ArrowLeft aria-hidden="true" /> {term.label} dashboard
         </Link>
         <div className="finance-dashboard-card">
           <dl className="finance-metrics">
             <div>
-              <dt>Proposed budget</dt>
-              <dd>{report.proposed === null ? "Not provided" : formatMoney(report.proposed)}</dd>
+              <dt>Approved budget</dt>
+              <dd>{summary.budget === null ? "Not provided" : formatMoney(summary.budget)}</dd>
             </div>
             <div>
               <dt>Total spent</dt>
-              <dd>{formatMoney(report.spent)}</dd>
+              <dd>{formatMoney(summary.spent)}</dd>
             </div>
             <div>
               <dt>
-                {report.over !== null && report.over > 0 ? "Over allocation" : "Unspent allocation"}
+                {summary.over !== null && summary.over > 0
+                  ? "Over allocation"
+                  : "Unspent allocation"}
               </dt>
-              <dd className={report.over !== null && report.over > 0 ? "over-budget" : ""}>
-                {report.over === null ? "Unavailable" : formatMoney(Math.abs(report.over))}
+              <dd className={summary.over !== null && summary.over > 0 ? "over-budget" : ""}>
+                {summary.over === null ? "Unavailable" : formatMoney(Math.abs(summary.over))}
               </dd>
             </div>
           </dl>
           <div className="expense-categories">
             <h2>Spending by category</h2>
-            {report.categories.map(([category, amount]) => (
+            {summary.categories.map(([category, amount]) => (
               <div className="category-row" key={category}>
                 <div>
                   <span>{category}</span>
@@ -80,7 +70,7 @@ function ExpenseReport() {
                 </div>
                 <div className="budget-track">
                   <span
-                    style={{ width: `${report.spent > 0 ? (amount / report.spent) * 100 : 0}%` }}
+                    style={{ width: `${summary.spent > 0 ? (amount / summary.spent) * 100 : 0}%` }}
                   />
                 </div>
               </div>
@@ -92,45 +82,42 @@ function ExpenseReport() {
             <p className="chapter-eyebrow">The detailed record</p>
             <h2>Every expense, explained.</h2>
           </div>
-          <p>Amounts in Philippine pesos.</p>
+          <p>Amounts in Philippine pesos. Refunds are shown as negative amounts.</p>
         </div>
-        {report.records.map(({ project, items, spent }) => (
+        {summary.records.map(({ project, items, spent, ...variance }) => (
           <section className="expense-project" id={project.id} key={project.id}>
             <div className="expense-project-heading">
               <div>
                 <h3>{project.title}</h3>
-                <p>{project.responsible}</p>
+                {project.attribution && <p>{project.attribution}</p>}
               </div>
-              <BudgetStatus project={project} />
+              <BudgetStatus variance={variance} />
             </div>
-            <p className="muted">{project.notes}</p>
             <p className="project-allocation">
-              Proposed allocation:{" "}
+              Approved allocation:{" "}
               <strong>
-                {project.proposed === null ? "Not provided" : formatMoney(project.proposed)}
+                {project.approved_budget_centavos === null
+                  ? "Not provided"
+                  : formatMoney(project.approved_budget_centavos)}
               </strong>
             </p>
             <div className="expense-ledger" role="table" aria-label={`${project.title} expenses`}>
               <div className="expense-ledger-head" role="row">
                 <span role="columnheader">Date</span>
                 <span role="columnheader">Item & category</span>
-                <span role="columnheader">Responsible officer</span>
                 <span role="columnheader">Amount</span>
               </div>
-              {items.map((item) => (
-                <div className="expense-line" role="row" key={item.id}>
+              {items.map((item, index) => (
+                <div className="expense-line" role="row" key={index}>
                   <span role="cell" className="expense-date">
                     {formatDate(item.date)}
                   </span>
                   <div role="cell" className="expense-item">
                     <strong>{item.description}</strong>
-                    <span>{item.category}</span>
+                    <span>{item.category ?? "Uncategorized"}</span>
                   </div>
-                  <span role="cell" className="expense-owner">
-                    {item.responsible}
-                  </span>
                   <strong role="cell" className="expense-amount">
-                    {formatMoney(item.amount)}
+                    {formatMoney(item.amount_centavos)}
                   </strong>
                 </div>
               ))}

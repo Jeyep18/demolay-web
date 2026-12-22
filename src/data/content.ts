@@ -1,4 +1,5 @@
 import snapshot from "./published-content.json" with { type: "json" };
+import { upgradeSnapshot } from "../lib/legacy.ts";
 import { readPublicSnapshot } from "../lib/public-snapshot.ts";
 export {
   chapterContact,
@@ -11,25 +12,16 @@ import {
   historyTimeline as verifiedHistory,
   historyIntro as verifiedIntro,
 } from "./public-content.ts";
-export type {
-  Article,
-  EventItem,
-  Photo,
-  StorySection,
-  TimelineEntry,
-  Term,
-  Income,
-  Expense,
-  Project,
-} from "./public-content";
+export type { Article, EventItem, Photo, StorySection, TimelineEntry } from "./public-content";
+export type { FinanceReport } from "../lib/public-snapshot.ts";
 
 const useRemoteMedia =
   (import.meta.env?.["VITE_CMS_REMOTE_MEDIA"] ??
     (typeof process !== "undefined" ? process.env["VITE_CMS_REMOTE_MEDIA"] : "")) === "true";
 const storageOrigin = useRemoteMedia
   ? (import.meta.env?.["VITE_SUPABASE_URL"] ??
-      (typeof process !== "undefined" ? process.env["VITE_SUPABASE_URL"] : "") ??
-      "")
+    (typeof process !== "undefined" ? process.env["VITE_SUPABASE_URL"] : "") ??
+    "")
   : "";
 // Public descriptions reviewed against the original images. A later editorial edit wins.
 const reviewedAlt: Record<string, readonly [original: string, description: string]> = {
@@ -67,27 +59,16 @@ const reviewedAlt: Record<string, readonly [original: string, description: strin
   ],
 };
 const published = readPublicSnapshot(
-  {
+  upgradeSnapshot({
     ...snapshot,
     media: snapshot.media.map((photo) => {
       const review = reviewedAlt[photo.id];
       return review?.[0] === photo.alt ? { ...photo, alt: review[1] } : photo;
     }),
-  },
+  }),
   storageOrigin,
 );
-export const {
-  events,
-  articles,
-  photos,
-  leaders,
-  terms,
-  projects,
-  income,
-  expenses,
-  settings,
-  policies,
-} = published;
+export const { events, articles, photos, leaders, reports, settings, policies } = published;
 export const historyTimeline = published.history.length ? published.history : verifiedHistory;
 export const historyIntro = settings["history-intro"]?.body ?? verifiedIntro;
 export const reportAsOf =

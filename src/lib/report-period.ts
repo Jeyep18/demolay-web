@@ -1,15 +1,23 @@
-// Published period IDs are sorted as YYYY-A or YYYY-B, oldest first.
-export function publishedPeriod(
-  periods: readonly string[],
-  year?: number,
-  half?: string,
+// Published reports are addressed by a slug of their term label: /transparency?term=2026-term-a.
+export const reportSlug = (label: string) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+// Resolves a report selection against the published slugs (oldest first). No selection means the
+// latest report. Older links (?year=2026&term=A) still reach the converted half-year report.
+export function selectedReport(
+  slugs: readonly string[],
+  term?: string,
+  year?: string | number,
 ): string | undefined {
-  for (let i = periods.length - 1; i >= 0; i--) {
-    const period = periods[i]!;
-    if (
-      (year === undefined || period.slice(0, 4) === String(year)) &&
-      (half === undefined || period.slice(-1) === half)
-    ) return period;
-  }
-  return undefined;
+  if (term === undefined && year === undefined) return slugs.at(-1);
+  const slug =
+    year !== undefined
+      ? /^[AB]$/.test(term ?? "") && /^\d{4}$/.test(String(year))
+        ? `${year}-term-${term!.toLowerCase()}`
+        : undefined
+      : term;
+  return slug !== undefined && slugs.includes(slug) ? slug : undefined;
 }

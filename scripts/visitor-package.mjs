@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
 
 export async function prepareVisitorPackage() {
@@ -45,10 +45,16 @@ export async function prepareVisitorPackage() {
     ...files,
   ]) {
     const name = file.replace(/^\//, "");
-    await cp(join(".output/public", name), join(output, name), { recursive: true });
+    await cp(join(".output/public", name), join(output, name), {
+      recursive: true,
+      filter: (source) => name !== "assets" || !/^admin-.*\.(js|css)$/.test(basename(source)),
+    });
   }
   const robots = await readFile(".output/public/robots.txt", "utf8");
-  await writeFile(join(output, "robots.txt"), `${robots.trimEnd()}\n\nSitemap: ${visitorOrigin}/sitemap.xml\n`);
+  await writeFile(
+    join(output, "robots.txt"),
+    `${robots.trimEnd()}\n\nSitemap: ${visitorOrigin}/sitemap.xml\n`,
+  );
   delete config.$schema;
   config.main = "worker.mjs";
   config.assets.directory = "public";

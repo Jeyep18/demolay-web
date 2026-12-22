@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { z } from "zod";
-import { publishedPeriod } from "@/lib/report-period";
+import { selectedReport } from "@/lib/report-period";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
-import { terms, events, photos, reportAsOf } from "@/data/content";
+import { reports, events, photos, reportAsOf } from "@/data/content";
 import {
   formatMoney,
   formatDate,
+  periodLabel,
   termSummary,
-  termLabel,
   eventFinanceSummary,
   eventStatus,
+  entryKinds,
 } from "@/lib/finance";
 import {
   Select,
@@ -20,23 +21,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const periods = terms.map((item) => item.id);
+const slugs = reports.map((report) => report.slug);
+// ?term=<report slug>; ?year=2026&term=A keeps older links working.
 const searchSchema = z.object({
+  term: z.string().max(100).optional(),
   year: z.coerce.number().int().min(1900).max(2200).optional(),
-  term: z.enum(["A", "B"]).optional(),
 });
 export const Route = createFileRoute("/transparency/")({
   validateSearch: (search) => {
     const result = searchSchema.safeParse(search);
-    return result.success ? result.data : { year: 0, term: "B" as const };
+    return result.success ? result.data : { term: "unavailable" };
   },
   head: () => ({
     meta: [
       { title: "Financial Transparency · Naga City Chapter No. 120" },
-      ...(terms.length === 0 ? [{ name: "robots", content: "noindex, follow" }] : []),
+      ...(reports.length === 0 ? [{ name: "robots", content: "noindex, follow" }] : []),
       {
         name: "description",
-        content: "Term budgets, funds received and activity expense reports.",
+        content: "Verified term reports: funds received, project budgets and activity expenses.",
       },
     ],
   }),
@@ -45,7 +47,7 @@ export const Route = createFileRoute("/transparency/")({
 function TransparencyPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  if (terms.length === 0) {
+  if (reports.length === 0) {
     return (
       <PublicPage>
         <PageIntro eyebrow="Naga City Chapter No. 120" title="Financial transparency">
@@ -57,69 +59,60 @@ function TransparencyPage() {
       </PublicPage>
     );
   }
-  const period = publishedPeriod(periods, search.year, search.term);
-  const term = terms.find((item) => item.id === period);
-  const summary = term ? termSummary(term) : null;
+  const slug = selectedReport(slugs, search.term, search.year);
+  const report = reports.find((item) => item.slug === slug);
+  const summary = report ? termSummary(report) : null;
   const percent =
     summary && summary.budgetComplete && summary.knownBudget > 0
       ? (summary.spent / summary.knownBudget) * 100
       : null;
+  // Activities: the report's projects, then other events of the term without a financial record.
+  const linked = new Set(report?.projects.map((p) => p.event?.slug).filter(Boolean));
+  const otherEvents = report
+    ? events.filter(
+        (e) =>
+          !linked.has(e.slug) && report.term.starts_on <= e.iso && e.iso <= report.term.ends_on,
+      )
+    : [];
   return (
     <PublicPage>
       <div className="finance-page-heading">
         <PageIntro eyebrow="Financial transparency" title="Purpose, accounted for.">
-          A clear view of our resources, from the term’s plan to every project expense.
+          A clear view of our resources, from the term’s budget to every verified project expense.
         </PageIntro>
-        {terms.length > 0 && (
-          <div className="term-selector finance-filter">
-            <div>
-              <label id="period-label">Reporting period</label>
-              <Select
-                value={term?.id ?? ""}
-                onValueChange={(value) => {
-                  const selected = terms.find((item) => item.id === value);
-                  if (selected)
-                    void navigate({
-                      search: { year: selected.year, term: selected.half },
-                      hash: "",
-                    });
-                }}
-              >
-                <SelectTrigger aria-labelledby="period-label">
-                  <SelectValue placeholder="Choose a reporting period">
-                    {term ? termLabel(term) : undefined}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="term-options">
-                  {terms.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {termLabel(item)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {reportAsOf && <p>Updated {formatDate(reportAsOf)} · Philippine time</p>}
+        <div className="term-selector finance-filter">
+          <div>
+            <label id="period-label">Reporting period</label>
+            <Select
+              value={report?.slug ?? ""}
+              onValueChange={(value) => void navigate({ search: { term: value }, hash: "" })}
+            >
+              <SelectTrigger aria-labelledby="period-label">
+                <SelectValue placeholder="Choose a reporting period">{report?.label}</SelectValue>
+              </SelectTrigger>
+              <SelectContent className="term-options">
+                {reports.map((item) => (
+                  <SelectItem key={item.slug} value={item.slug}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        )}
+          {reportAsOf && <p>Updated {formatDate(reportAsOf)} · Philippine time</p>}
+        </div>
       </div>
       <section className="public-section finance-workspace">
-        {terms.length > 0 && (
-          <noscript>
-            <nav className="back-links" aria-label="Available terms">
-              {terms.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/transparency"
-                  search={{ year: item.year, term: item.half }}
-                >
-                  {termLabel(item)}
-                </Link>
-              ))}
-            </nav>
-          </noscript>
-        )}
-        {!term || !summary ? (
+        <noscript>
+          <nav className="back-links" aria-label="Available terms">
+            {reports.map((item) => (
+              <Link key={item.slug} to="/transparency" search={{ term: item.slug }}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </noscript>
+        {!report || !summary ? (
           <div className="missing-report">
             <h2>Report unavailable.</h2>
             <p>There are no records for this term. Choose another reporting period.</p>
@@ -128,12 +121,15 @@ function TransparencyPage() {
           <>
             <div className="finance-period">
               <div>
-                <p className="chapter-eyebrow">
-                  {term.half === "A" ? "January–June" : "July–December"}
-                </p>
-                <h2>{termLabel(term)}</h2>
+                <p className="chapter-eyebrow">{periodLabel(report)}</p>
+                <h2>{report.label}</h2>
               </div>
-              <span className="status-chip">{summary.termProjects.length} project allocations</span>
+              <span className="status-chip">
+                {report.basis === "imported_historical"
+                  ? "Earlier published report"
+                  : "Verified ledger"}{" "}
+                · {report.projects.length} projects
+              </span>
             </div>
             <div className="finance-dashboard-card">
               <dl className="finance-metrics">
@@ -142,12 +138,12 @@ function TransparencyPage() {
                   <dd>
                     {summary.budgetComplete ? formatMoney(summary.knownBudget) : "Incomplete"}
                   </dd>
-                  <small>Proposed allocations</small>
+                  <small>Approved allocations</small>
                 </div>
                 <div>
-                  <dt>Total spent</dt>
+                  <dt>Total project spending</dt>
                   <dd>{formatMoney(summary.spent)}</dd>
-                  <small>Recorded expenses to date</small>
+                  <small>Net of refunds</small>
                 </div>
                 <div>
                   <dt>
@@ -174,7 +170,7 @@ function TransparencyPage() {
                   aria-label={
                     percent === null
                       ? "Budget utilization unavailable"
-                      : `${percent.toFixed(1)} percent of proposed budget spent`
+                      : `${percent.toFixed(1)} percent of approved budget spent`
                   }
                 >
                   <span
@@ -185,12 +181,11 @@ function TransparencyPage() {
               </div>
               <div className="cash-strip">
                 <span>
-                  Cash available <strong>{formatMoney(summary.balance)}</strong>
+                  Closing balance <strong>{formatMoney(summary.closing)}</strong>
                 </span>
                 <p>
-                  Opening {formatMoney(term.opening)} + sponsors {formatMoney(summary.sponsors)} +
-                  fundraising {formatMoney(summary.fundraising)} − spending{" "}
-                  {formatMoney(summary.spent)}
+                  Opening {formatMoney(summary.opening)} + income {formatMoney(summary.income)} −
+                  expenses {formatMoney(summary.expenses)}
                 </p>
               </div>
             </div>
@@ -208,110 +203,113 @@ function TransparencyPage() {
                 <span>Spent</span>
                 <span />
               </div>
-              {events
-                .filter((event) => event.termId === term.id)
-                .map((event) => {
-                  const report = eventFinanceSummary(event.slug);
-                  const photo = photos[event.photoIndices[0]!];
-                  const contents = (
-                    <>
-                      <div className="activity-identity">
-                        {photo && (
-                          <img src={photo.src} width="80" height="80" alt="" loading="lazy" />
-                        )}
-                        <div>
+              {report.projects.map((project) => {
+                const event = events.find((e) => e.slug === project.event?.slug);
+                const eventReport = event ? eventFinanceSummary(event.slug, reports) : null;
+                const photo = event ? photos[event.photoIndices[0]!] : undefined;
+                const contents = (
+                  <>
+                    <div className="activity-identity">
+                      {photo && (
+                        <img src={photo.src} width="80" height="80" alt="" loading="lazy" />
+                      )}
+                      <div>
+                        {event && (
                           <span className="chapter-eyebrow">
                             {eventStatus(event)} · {formatDate(event.iso)}
                           </span>
-                          <h3>{event.title}</h3>
-                          <span
-                            className={
-                              report?.over !== null && report && report.over > 0
-                                ? "over-budget"
-                                : "muted"
-                            }
-                          >
-                            {report
-                              ? report.label
-                              : "Financial report not provided · View activity"}
-                          </span>
-                        </div>
+                        )}
+                        <h3>{event?.title ?? project.title}</h3>
+                        {project.attribution && (
+                          <span className="muted">{project.attribution}</span>
+                        )}
                       </div>
-                      <div className="activity-number">
-                        <small>Budget</small>
-                        <strong>
-                          {report?.proposed == null ? "Not reported" : formatMoney(report.proposed)}
-                        </strong>
-                      </div>
-                      <div className="activity-number">
-                        <small>Spent</small>
-                        <strong>{report ? formatMoney(report.spent) : "Not reported"}</strong>
-                      </div>
-                      <ArrowUpRight aria-hidden="true" />
-                    </>
-                  );
-                  return report ? (
-                    <Link
-                      className="activity-row"
-                      key={event.slug}
-                      to="/transparency/$slug"
-                      params={{ slug: event.slug }}
-                    >
-                      {contents}
-                    </Link>
-                  ) : (
-                    <Link
-                      className="activity-row"
-                      key={event.slug}
-                      to="/events/$slug"
-                      params={{ slug: event.slug }}
-                    >
-                      {contents}
-                    </Link>
-                  );
-                })}
+                    </div>
+                    <div className="activity-number">
+                      <small>Budget</small>
+                      <strong>
+                        {project.approved_budget_centavos === null
+                          ? "Not reported"
+                          : formatMoney(project.approved_budget_centavos)}
+                      </strong>
+                    </div>
+                    <div className="activity-number">
+                      <small>Spent</small>
+                      <strong>{formatMoney(project.net_spent_centavos)}</strong>
+                    </div>
+                    {event && <ArrowUpRight aria-hidden="true" />}
+                  </>
+                );
+                return event && eventReport ? (
+                  <Link
+                    className="activity-row"
+                    key={project.id}
+                    to="/transparency/$slug"
+                    params={{ slug: event.slug }}
+                  >
+                    {contents}
+                  </Link>
+                ) : (
+                  <div className="activity-row" key={project.id}>
+                    {contents}
+                  </div>
+                );
+              })}
+              {otherEvents.map((event) => (
+                <Link
+                  className="activity-row"
+                  key={event.slug}
+                  to="/events/$slug"
+                  params={{ slug: event.slug }}
+                >
+                  <div className="activity-identity">
+                    <div>
+                      <span className="chapter-eyebrow">
+                        {eventStatus(event)} · {formatDate(event.iso)}
+                      </span>
+                      <h3>{event.title}</h3>
+                      <span className="muted">No financial record · View activity</span>
+                    </div>
+                  </div>
+                  <div className="activity-number" />
+                  <div className="activity-number" />
+                  <ArrowUpRight aria-hidden="true" />
+                </Link>
+              ))}
             </section>
             <details className="funding-details">
               <summary>
-                Funding & proposed resources <span>View the supporting ledger</span>
+                Income & expenses <span>View the supporting ledger</span>
               </summary>
               <div className="funding-grid">
                 <div>
-                  <h3>Proposed funding</h3>
-                  <dl className="ledger-list">
-                    {[
-                      ["Opening cash", term.opening],
-                      ["Sponsor target", term.proposedSponsors],
-                      ["Fundraising target (gross)", term.proposedFundraising],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{formatMoney(Number(value))}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="muted">
-                    Targets are separate from received funds. Opening cash is the previous term’s
-                    remaining balance, not new income.
-                  </p>
-                </div>
-                <div>
                   <h3>Received income</h3>
-                  {summary.termIncome.map((item) => (
-                    <div className="income-entry" key={item.id}>
+                  {report.income.map((item, index) => (
+                    <div className="income-entry" key={index}>
                       <div>
                         <strong>{item.description}</strong>
                         <p>
-                          {formatDate(item.date)} · {item.kind}
+                          {formatDate(item.date)} · {entryKinds[item.kind] ?? item.kind}
                         </p>
                       </div>
-                      <span>{formatMoney(item.amount)}</span>
+                      <span>{formatMoney(item.amount_centavos)}</span>
                     </div>
                   ))}
                   <p className="muted">
-                    Fundraising receipts are gross. Fundraising costs are recorded in the activity
-                    expense reports.
+                    Opening cash is the previous term’s closing balance, not new income. Fundraising
+                    receipts are gross.
                   </p>
+                </div>
+                <div>
+                  <h3>Expenses by category</h3>
+                  <dl className="ledger-list">
+                    {summary.expensesByCategory.map(([category, amount]) => (
+                      <div key={category}>
+                        <dt>{category}</dt>
+                        <dd>{formatMoney(amount)}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
               </div>
             </details>

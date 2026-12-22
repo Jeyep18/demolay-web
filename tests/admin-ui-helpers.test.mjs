@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import ts from "typescript";
+import { renderSVG } from "uqr";
 
 async function moduleFromTypescript(path) {
   const source = await readFile(new URL(path, import.meta.url), "utf8");
@@ -10,7 +11,7 @@ async function moduleFromTypescript(path) {
   });
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 }
-const { safeQrDataUri } = await moduleFromTypescript("../src/components/admin/qr.ts");
+const { safeQrDataUri, totpSecret } = await moduleFromTypescript("../src/components/admin/qr.ts");
 const { centavosToPesos } = await moduleFromTypescript("../src/components/admin/money.ts");
 
 test("authenticator QR images accept self-contained SVG and raster data only", () => {
@@ -86,4 +87,20 @@ test("image order can move either way without losing selection or changing the o
   ])
     assert.deepEqual(moveSelectedImage(selected, index, direction), selected);
   assert.deepEqual(moveSelectedImage([], 0, 1), []);
+});
+
+test("Neon authenticator setup reads the key from otpauth URIs only and renders a safe QR", () => {
+  const uri =
+    "otpauth://totp/Naga%20City%20DeMolay:owner%40example.test?secret=JBSWY3DPEHPK3PXPJBSWY3DP&issuer=Naga%20City%20DeMolay";
+  assert.equal(totpSecret(uri), "JBSWY3DPEHPK3PXPJBSWY3DP");
+  for (const bad of [
+    "otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP",
+    "otpauth://totp/x",
+    "otpauth://totp/x?secret=not-base32!!",
+    "https://totp/x?secret=JBSWY3DPEHPK3PXP",
+    "not a uri",
+  ])
+    assert.equal(totpSecret(bad), undefined, bad);
+  const qr = safeQrDataUri(`data:image/svg+xml,${encodeURIComponent(renderSVG(uri))}`);
+  assert.ok(qr?.startsWith("data:image/svg+xml,"), "uqr output passes the QR sanitiser");
 });

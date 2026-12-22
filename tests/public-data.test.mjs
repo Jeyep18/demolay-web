@@ -1,4 +1,3 @@
-import { publishedPeriod } from "../src/lib/report-period.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -16,41 +15,80 @@ import {
   eventStatus,
   formatDate,
   formatMoney,
-  projectSummary as computeProject,
-  termSummary as computeTerm,
-  eventFinanceSummary as computeEvent,
+  termSummary,
+  eventFinanceSummary,
 } from "../src/lib/finance.ts";
-const projectSummary = (project, entries = expenses) => computeProject(project, entries);
-const termSummary = (term, receipts = income, allocations = projects, entries = expenses) => computeTerm(term, receipts, allocations, entries);
-const eventFinanceSummary = (slug, allocations = projects, entries = expenses) => computeEvent(slug, allocations, entries);
+import { convertLegacyReport, upgradeContent, upgradeSnapshot } from "../src/lib/legacy.ts";
+import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
+import { reportSlug, selectedReport } from "../src/lib/report-period.ts";
+
+// The sample fixtures are in the Supabase (legacy) format; the visitor reads them after conversion.
+const record = (kind, slug, title, payload) => ({
+  id: crypto.randomUUID(),
+  kind,
+  slug,
+  title,
+  payload,
+  media_ids: [],
+});
+const legacy = {
+  revision: null,
+  media: [],
+  content: [
+    ...events.map(({ slug, title, photoIndices: _p, sections, ...payload }) =>
+      record("event", slug, title, {
+        ...payload,
+        sections: sections.map(({ photoIndex: _i, ...section }) => section),
+      }),
+    ),
+    ...leaders.map(({ photoIndices: _p, ...payload }, i) =>
+      record("officer", `officer-${i}`, payload.name, payload),
+    ),
+  ],
+  finance: terms.map((term) => ({
+    term,
+    projects: projects.filter((p) => p.termId === term.id),
+    income: income.filter((i) => i.termId === term.id),
+    expenses: expenses.filter((e) =>
+      projects.some((p) => p.id === e.projectId && p.termId === term.id),
+    ),
+  })),
+};
+const site = readPublicSnapshot(snapshotSchema.parse(upgradeSnapshot(legacy)));
+const { reports } = site;
 
 test("activity summaries include fundraising once and preserve unknown and zero budgets", () => {
-  for (const term of terms) {
-    const reports = events
-      .filter((event) => event.termId === term.id)
-      .map((event) => eventFinanceSummary(event.slug))
+  for (const report of reports) {
+    const activities = site.events
+      .filter((e) => report.term.starts_on <= e.iso && e.iso <= report.term.ends_on)
+      .map((event) => eventFinanceSummary(event.slug, reports))
       .filter(Boolean);
+    const summary = termSummary(report);
     assert.equal(
-      reports.reduce((sum, report) => sum + report.spent, 0),
-      termSummary(term).spent,
+      activities.reduce((sum, a) => sum + a.spent, 0),
+      summary.spent,
     );
     assert.equal(
-      reports.reduce((sum, report) => sum + report.proposed, 0),
-      termSummary(term).knownBudget,
+      activities.reduce((sum, a) => sum + a.budget, 0),
+      summary.knownBudget,
     );
-    for (const report of reports)
+    for (const activity of activities)
       assert.equal(
-        report.categories.reduce((sum, [, amount]) => sum + amount, 0),
-        report.spent,
+        activity.categories.reduce((sum, [, amount]) => sum + amount, 0),
+        activity.spent,
       );
   }
-  assert.equal(eventFinanceSummary("community-reading-day"), null);
-  assert.equal(eventFinanceSummary("unknown"), null);
-  assert.equal(termSummary(terms[0], [], [], []).budgetComplete, false);
-  const project = { ...projects[0], proposed: null };
-  assert.equal(eventFinanceSummary(project.eventSlug, [project]).proposed, null);
-  assert.equal(eventFinanceSummary(project.eventSlug, [project]).over, null);
-  const zero = eventFinanceSummary(project.eventSlug, [{ ...project, proposed: 0 }]);
+  assert.equal(eventFinanceSummary("community-reading-day", reports), null);
+  assert.equal(eventFinanceSummary("unknown", reports), null);
+  assert.equal(termSummary({ ...reports[0], projects: [] }).budgetComplete, false);
+  const report = reports[0];
+  const project = report.projects[0];
+  const only = (budget) => [
+    { ...report, projects: [{ ...project, approved_budget_centavos: budget }] },
+  ];
+  assert.equal(eventFinanceSummary(project.event.slug, only(null)).budget, null);
+  assert.equal(eventFinanceSummary(project.event.slug, only(null)).over, null);
+  const zero = eventFinanceSummary(project.event.slug, only(0));
   assert.equal(zero.percent, null);
   assert.equal(zero.label, "Over budget");
 });
@@ -98,29 +136,22 @@ test("fixture references, dates and money stay coherent", () => {
 });
 test("cash reconciles and carryovers are not counted as income", () => {
   assert.deepEqual(
-    terms.map((term) => termSummary(term).balance),
+    reports.map((r) => r.totals.closing),
     [1850000, 2570000, 3360000],
   );
-  terms.forEach((term, index) => {
-    const summary = termSummary(term);
-    assert.equal(
-      summary.balance,
-      term.opening + summary.sponsors + summary.fundraising - summary.spent,
-    );
-    if (index > 0) assert.equal(term.opening, termSummary(terms[index - 1]).balance);
+  reports.forEach((report, index) => {
+    const t = report.totals;
+    assert.equal(t.closing, t.opening + t.income - t.expenses);
+    if (index > 0) assert.equal(t.opening, reports[index - 1].totals.closing);
   });
-  assert.equal(termSummary(terms[2]).received, 1100000);
-  assert.equal(termSummary(terms[2]).spent, 310000);
+  assert.equal(reports[2].totals.income, 1100000);
+  assert.equal(termSummary(reports[2]).spent, 310000);
 });
 test("overspending, zero allocations and absent budgets remain distinct", () => {
-  assert.equal(
-    projectSummary(projects.find((project) => project.id === "leadership-workshop")).over,
-    200000,
-  );
-  assert.equal(
-    projectSummary(projects.find((project) => project.id === "leadership-workshop")).percent,
-    20,
-  );
+  const workshop = reports.flatMap((r) => r.projects).find((p) => p.id === "leadership-workshop");
+  const variance = budgetVariance(workshop.approved_budget_centavos, workshop.net_spent_centavos);
+  assert.equal(variance.over, 200000);
+  assert.equal(variance.percent, 20);
   assert.equal(budgetVariance(100, 100).label, "On budget");
   assert.equal(budgetVariance(0, 0).label, "On budget");
   assert.deepEqual(budgetVariance(null, 500), {
@@ -131,11 +162,12 @@ test("overspending, zero allocations and absent budgets remain distinct", () => 
   assert.equal(budgetVariance(0, 500).label, "Over budget");
   assert.equal(budgetVariance(0, 500).percent, null);
   assert.equal(
-    projects.filter((project) => project.eventSlug === "community-reading-day").length,
+    reports.flatMap((r) => r.projects).filter((p) => p.event?.slug === "community-reading-day")
+      .length,
     0,
   );
   assert.equal(
-    terms.find((term) => term.id === "2025-A"),
+    reports.find((r) => r.slug === "2025-term-a"),
     undefined,
   );
 });
@@ -148,12 +180,32 @@ test("date passing does not manufacture completion and PHP uses centavos", () =>
   assert.equal(formatMoney(12345), "₱123.45");
 });
 
-test("report links resolve only published periods, including partial links and an empty archive", () => {
-  const periods = ["2025-A", "2026-B", "2028-A"];
-  assert.equal(publishedPeriod([]), undefined);
-  assert.equal(publishedPeriod(periods), "2028-A");
-  assert.equal(publishedPeriod(periods, 2025), "2025-A");
-  assert.equal(publishedPeriod(periods, undefined, "B"), "2026-B");
-  assert.equal(publishedPeriod(periods, 2028, "B"), undefined);
-  assert.equal(publishedPeriod(periods, NaN, "A"), undefined);
+test("legacy conversion: half-year dates, officer labels, events without termId", () => {
+  assert.deepEqual(
+    reports.map((r) => [r.slug, r.term.starts_on, r.term.ends_on, r.basis]),
+    [
+      ["2025-term-b", "2025-07-01", "2025-12-31", "imported_historical"],
+      ["2026-term-a", "2026-01-01", "2026-06-30", "imported_historical"],
+      ["2026-term-b", "2026-07-01", "2026-12-31", "imported_historical"],
+    ],
+  );
+  assert.equal(site.leaders[0].term, "2025 Term B");
+  assert.ok(site.events.every((e) => !("termId" in e)));
+  const article = record("article", "a", "A", { termId: "kept" });
+  assert.equal(upgradeContent(article), article, "only events and officers change");
+  const converted = upgradeSnapshot(legacy);
+  assert.deepEqual(upgradeSnapshot(converted), converted, "conversion runs once");
+  assert.throws(() => convertLegacyReport({ term: {} }, []));
+  assert.equal(reportSlug("2026–2027 Term"), "2026-2027-term");
+});
+test("report links resolve only published reports, including older half-year links", () => {
+  const slugs = ["2025-term-b", "2026-term-a", "2026-2027-term"];
+  assert.equal(selectedReport([]), undefined);
+  assert.equal(selectedReport(slugs), "2026-2027-term");
+  assert.equal(selectedReport(slugs, "2026-term-a"), "2026-term-a");
+  assert.equal(selectedReport(slugs, "A", 2026), "2026-term-a");
+  assert.equal(selectedReport(slugs, "B", "2025"), "2025-term-b");
+  assert.equal(selectedReport(slugs, "B", 2028), undefined);
+  assert.equal(selectedReport(slugs, undefined, 2026), undefined);
+  assert.equal(selectedReport(slugs, "unavailable"), undefined);
 });

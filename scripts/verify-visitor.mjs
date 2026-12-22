@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unstable_dev } from "wrangler";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
-import { snapshotSchema } from "../src/lib/public-snapshot.ts";
-import { installationEventSlug } from "../src/lib/chapter-events.ts";
+import { upgradeSnapshot } from "../src/lib/legacy.ts";
+import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
+import { installationEventSlug, manilaDate, sortChapterEvents } from "../src/lib/chapter-events.ts";
+import { formatMoney } from "../src/lib/finance.ts";
+
+const privateOrigin =
+  /supabase\.co|\.neon\.tech|\.r2\.cloudflarestorage\.com|postgres(?:ql)?:\/\//i;
 
 export async function verifyVisitor(request, expectedPages) {
   const snapshot = snapshotSchema.parse(
-    JSON.parse(await readFile("src/data/published-content.json", "utf8")),
+    upgradeSnapshot(JSON.parse(await readFile("src/data/published-content.json", "utf8"))),
   );
   const stories = snapshot.content.flatMap((record) => {
     if (record.kind === "event") return [`/events/${record.slug}`];
@@ -39,9 +44,25 @@ export async function verifyVisitor(request, expectedPages) {
   }
 
   const policies = ["/privacy", "/cookies", "/terms"];
+  const published = readPublicSnapshot(snapshot);
+  const { events } = published;
+  const reports = new Map(published.reports.map((r) => [`/transparency?term=${r.slug}`, r]));
+  if (published.reports.length) reports.set("/transparency", published.reports.at(-1));
+  // Expense pages exist for projects whose event is published.
+  const live = (p) => p.event && events.some((e) => e.slug === p.event.slug);
+  const projects = published.reports.flatMap((r) => r.projects.filter(live));
+  const details = projects.map((project) => `/transparency/${project.event.slug}`);
+  const paths = new Set([
+    ...discovery,
+    ...policies,
+    "/articles",
+    "/transparency",
+    ...reports.keys(),
+    ...details,
+  ]);
   const pages = new Map();
   await Promise.all(
-    [...new Set([...discovery, ...policies, "/articles", "/transparency"])].map(async (path) => {
+    [...paths].map(async (path) => {
       const response = await get(path, 200, /text\/html/);
       assert.match(
         response.headers.get("content-security-policy") ?? "",
@@ -50,11 +71,11 @@ export async function verifyVisitor(request, expectedPages) {
       );
       assert.doesNotMatch(
         response.headers.get("content-security-policy") ?? "",
-        /supabase\.co/i,
-        `${path} CSP must not allow Supabase`,
+        privateOrigin,
+        `${path} CSP must not allow private services`,
       );
       const html = await response.text();
-      assert.doesNotMatch(html, /supabase\.co/i, `${path} HTML must not reference Supabase`);
+      assert.doesNotMatch(html, privateOrigin, `${path} HTML must not reference private services`);
       const digest = createHash("sha256").update(html).digest("hex");
       if (expectedPages)
         assert.equal(
@@ -99,6 +120,29 @@ export async function verifyVisitor(request, expectedPages) {
           2,
         );
       }
+      if (path === "/events") {
+        const { upcoming, pending } = sortChapterEvents(events, manilaDate());
+        const marker = html.match(/name="chapter-calendar-upcoming-through" content="([^"]+)"/);
+        assert.equal(marker?.[1], upcoming[0]?.iso, "Stale Manila calendar marker");
+        assert.equal((html.match(/class="event-card"/g) ?? []).length, upcoming.length);
+        const waiting = html.match(/<ul class="events-pending">([\s\S]*?)<\/ul>/)?.[1] ?? "";
+        for (const event of pending)
+          assert.ok(waiting.includes(`/events/${event.slug}`), event.slug);
+      }
+      const report = reports.get(path);
+      if (report) {
+        assert.ok(html.includes(`<h2>${report.label}</h2>`), path);
+        assert.ok(
+          html.includes(`Closing balance <strong>${formatMoney(report.totals.closing)}</strong>`),
+          path,
+        );
+        for (const project of report.projects.filter(live))
+          assert.ok(html.includes(`/transparency/${project.event.slug}`), path);
+      }
+      if (details.includes(path)) {
+        for (const project of projects.filter((p) => path === `/transparency/${p.event.slug}`))
+          assert.ok(html.includes(`id="${project.id}"`), path);
+      }
       if (path === "/transparency" && snapshot.finance.length === 0) {
         assert.match(html, /Financial reports will be published here after chapter review/);
         assert.match(html, /<meta name="robots" content="noindex, follow"/);
@@ -141,18 +185,34 @@ export async function verifyVisitor(request, expectedPages) {
       get(`/images/cms/${item.public_path}`, 200, /image\/webp/, "HEAD"),
     ),
     get("/media/installation-highlight.mp4", 200, /video\/mp4/, "HEAD"),
-    ...["/admin", "/api/admin/session", "/oauth/", "/_reports/unavailable", "/page-not-found"].map(
-      async (path) => {
-        const response = await get(path, 404, /text\/html/, "HEAD");
-        assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/, path);
-      },
-    ),
+    ...[
+      "/admin",
+      "/api/admin/session",
+      "/api/auth/session",
+      "/oauth/",
+      "/_reports/unavailable",
+      "/page-not-found",
+    ].map(async (path) => {
+      const response = await get(path, 404, /text\/html/, "HEAD");
+      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/, path);
+    }),
   ]);
   return pages;
 }
 
 export async function verifyVisitorPackage(configPath) {
   const config = resolve(configPath);
+  const assets = resolve(dirname(config), "public/assets");
+  for (const file of await readdir(assets, { recursive: true })) {
+    if (!file.endsWith(".js")) continue;
+    const code = await readFile(resolve(assets, file), "utf8");
+    assert.ok(
+      !/\/api\/(admin|auth)\/|postgres(?:ql)?:\/\/|https?:\/\/[\w.-]+\.(supabase\.co|neon\.tech|r2\.cloudflarestorage\.com)\b/i.test(
+        code,
+      ),
+      `Private endpoint in ${file}`,
+    );
+  }
   const worker = await unstable_dev(resolve(dirname(config), "worker.mjs"), {
     config,
     local: true,

@@ -11,7 +11,20 @@ import {
   useUnsaved,
 } from "./shared";
 
-type Staff = { id: string; email: string; role: "owner" | "editor"; active: boolean };
+type Capability = "treasurer" | "financial_reviewer";
+type Staff = {
+  id: string;
+  email: string;
+  role: "owner" | "editor";
+  active: boolean;
+  // Neon backend only.
+  capabilities?: Capability[];
+  bound?: boolean;
+};
+const capabilityLabels: Record<Capability, string> = {
+  treasurer: "Treasurer",
+  financial_reviewer: "Financial reviewer",
+};
 type Backup = {
   id: string;
   status: string;
@@ -20,11 +33,20 @@ type Backup = {
   detail: string | null;
 };
 
-export function StaffManager({ api }: { api: Api }) {
+export function StaffManager({
+  api,
+  neon = false,
+  selfId,
+}: {
+  api: Api;
+  neon?: boolean;
+  selfId?: string;
+}) {
   const list = useRemote<{ items: Staff[] }>(api, "/api/admin/staff");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
   const [active, setActive] = useState(true);
+  const [capabilities, setCapabilities] = useState<Capability[]>([]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,15 +58,40 @@ export function StaffManager({ api }: { api: Api }) {
     setError("");
     setNotice("");
     try {
-      await api("/api/admin/staff", { email: email.trim(), role, active });
+      await api("/api/admin/staff", {
+        email: email.trim(),
+        role,
+        active,
+        ...(neon ? { capabilities } : {}),
+      });
       setDirty(false);
       setEmail("");
       setRole("editor");
       setActive(true);
+      setCapabilities([]);
       setNotice(
         "Staff access saved. Invited staff can sign in with their matching Google account.",
       );
       list.reload();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resetAuthenticator(staff: Staff) {
+    if (
+      !window.confirm(
+        `Reset the authenticator for ${staff.email}? They will be signed out and must set up a new authenticator at their next sign-in.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api("/api/admin/staff/reset-mfa", { staffId: staff.id });
+      setNotice(`Authenticator reset for ${staff.email}. They have been signed out.`);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -106,6 +153,28 @@ export function StaffManager({ api }: { api: Api }) {
             />
             Active membership
           </label>
+          {neon && (
+            <fieldset>
+              <legend>Financial responsibilities</legend>
+              {(Object.keys(capabilityLabels) as Capability[]).map((capability) => (
+                <label className="admin-check" key={capability}>
+                  <input
+                    type="checkbox"
+                    checked={capabilities.includes(capability)}
+                    onChange={(event) => {
+                      setCapabilities(
+                        event.target.checked
+                          ? [...capabilities, capability]
+                          : capabilities.filter((item) => item !== capability),
+                      );
+                      setDirty(true);
+                    }}
+                  />
+                  {capabilityLabels[capability]}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <p className="admin-help">
             Owners can publish, manage staff and view backup status. The final active owner cannot
             be deactivated.
@@ -122,6 +191,7 @@ export function StaffManager({ api }: { api: Api }) {
                   setEmail("");
                   setRole("editor");
                   setActive(true);
+                  setCapabilities([]);
                   setDirty(false);
                 }
               }}
@@ -140,6 +210,8 @@ export function StaffManager({ api }: { api: Api }) {
                 <th scope="col">Email</th>
                 <th scope="col">Role</th>
                 <th scope="col">Membership</th>
+                {neon && <th scope="col">Responsibilities</th>}
+                {neon && <th scope="col">Sign-in</th>}
                 <th scope="col">
                   <span className="sr-only">Action</span>
                 </th>
@@ -151,25 +223,45 @@ export function StaffManager({ api }: { api: Api }) {
                   <th scope="row">{staff.email}</th>
                   <td>{staff.role}</td>
                   <td>{staff.active ? "Active" : "Inactive"}</td>
+                  {neon && (
+                    <td>
+                      {staff.capabilities?.map((item) => capabilityLabels[item]).join(", ") ||
+                        "None"}
+                    </td>
+                  )}
+                  {neon && <td>{staff.bound ? "Signed in" : "Invitation pending"}</td>}
                   <td>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => {
-                        if (
-                          !dirty ||
-                          window.confirm("Discard unsaved changes and edit this member?")
-                        ) {
-                          setEmail(staff.email);
-                          setRole(staff.role);
-                          setActive(staff.active);
-                          setDirty(false);
-                        }
-                      }}
-                    >
-                      Edit<span className="sr-only"> {staff.email}</span>
-                    </Button>
+                    <div className="admin-row-actions">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            !dirty ||
+                            window.confirm("Discard unsaved changes and edit this member?")
+                          ) {
+                            setEmail(staff.email);
+                            setRole(staff.role);
+                            setActive(staff.active);
+                            setCapabilities(staff.capabilities ?? []);
+                            setDirty(false);
+                          }
+                        }}
+                      >
+                        Edit<span className="sr-only"> {staff.email}</span>
+                      </Button>
+                      {neon && staff.bound && staff.id !== selfId && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => resetAuthenticator(staff)}
+                        >
+                          Reset authenticator<span className="sr-only"> for {staff.email}</span>
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

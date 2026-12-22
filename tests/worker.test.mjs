@@ -41,6 +41,10 @@ test("static routing ignores marketing queries and rejects unknown report select
     assetPath(new URL("https://chapter.example/transparency?year=0&term=B")),
     "/_reports/unavailable/index.html",
   );
+  assert.equal(
+    assetPath(new URL("https://chapter.example/transparency?term=not-published")),
+    "/_reports/unavailable/index.html",
+  );
   assert.equal(assetPath(new URL("https://chapter.example/admin/")), "/admin/index.html");
 });
 

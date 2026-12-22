@@ -27,3 +27,11 @@ jobs:
           BACKUP_DRIVE_FOLDER_ID: ${{ secrets.BACKUP_DRIVE_FOLDER_ID }}
           BACKUP_STALE_HEARTBEAT_URL: ${{ secrets.BACKUP_STALE_HEARTBEAT_URL }}
         run: node scripts/backup-stale.mjs
+      - name: Install locked dependencies for the Neon health check
+        if: vars.CMS_MODE == 'neon'
+        run: npx --yes bun@1.4.3 install --frozen-lockfile
+      - name: Check Neon backups and publication are current
+        if: vars.CMS_MODE == 'neon'
+        env:
+          BACKUP_NEON_URL: ${{ secrets.BACKUP_NEON_URL }}
+        run: npx --yes --package=node@24.14.0 node scripts/neon-health.mjs

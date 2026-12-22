@@ -12,6 +12,10 @@ export type Session = {
   active: boolean;
   aal: string;
   csrfToken: string;
+  // Present only on the Neon backend.
+  backend?: "neon";
+  mfa_enrolled?: boolean;
+  capabilities?: string[];
 };
 export type Api = <T>(path: string, body?: unknown) => Promise<T>;
 export type Kind = "event" | "article" | "history" | "officer" | "settings" | "policy";

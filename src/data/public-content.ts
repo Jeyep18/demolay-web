@@ -63,14 +63,14 @@ export type EventItem = {
   time: string;
   place: string;
   state: "planned" | "completed";
-  termId: string;
   host: string;
   lead: string;
   summary: string;
   photoIndices: number[];
   sections: StorySection[];
 };
-export const events: EventItem[] = [
+// Sample fixtures in the Supabase (legacy) format, used by tests through src/lib/legacy.ts.
+export const events: (EventItem & { termId: string })[] = [
   {
     slug: "community-care-day",
     title: "Community Care Day",
