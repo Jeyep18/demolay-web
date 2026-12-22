@@ -17,7 +17,6 @@ type Staff = {
   email: string;
   role: "owner" | "editor";
   active: boolean;
-  // Neon backend only.
   capabilities?: Capability[];
   bound?: boolean;
 };
@@ -33,15 +32,7 @@ type Backup = {
   detail: string | null;
 };
 
-export function StaffManager({
-  api,
-  neon = false,
-  selfId,
-}: {
-  api: Api;
-  neon?: boolean;
-  selfId?: string;
-}) {
+export function StaffManager({ api, selfId }: { api: Api; selfId?: string }) {
   const list = useRemote<{ items: Staff[] }>(api, "/api/admin/staff");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
@@ -62,7 +53,7 @@ export function StaffManager({
         email: email.trim(),
         role,
         active,
-        ...(neon ? { capabilities } : {}),
+        capabilities,
       });
       setDirty(false);
       setEmail("");
@@ -153,28 +144,26 @@ export function StaffManager({
             />
             Active membership
           </label>
-          {neon && (
-            <fieldset>
-              <legend>Financial responsibilities</legend>
-              {(Object.keys(capabilityLabels) as Capability[]).map((capability) => (
-                <label className="admin-check" key={capability}>
-                  <input
-                    type="checkbox"
-                    checked={capabilities.includes(capability)}
-                    onChange={(event) => {
-                      setCapabilities(
-                        event.target.checked
-                          ? [...capabilities, capability]
-                          : capabilities.filter((item) => item !== capability),
-                      );
-                      setDirty(true);
-                    }}
-                  />
-                  {capabilityLabels[capability]}
-                </label>
-              ))}
-            </fieldset>
-          )}
+          <fieldset>
+            <legend>Financial responsibilities</legend>
+            {(Object.keys(capabilityLabels) as Capability[]).map((capability) => (
+              <label className="admin-check" key={capability}>
+                <input
+                  type="checkbox"
+                  checked={capabilities.includes(capability)}
+                  onChange={(event) => {
+                    setCapabilities(
+                      event.target.checked
+                        ? [...capabilities, capability]
+                        : capabilities.filter((item) => item !== capability),
+                    );
+                    setDirty(true);
+                  }}
+                />
+                {capabilityLabels[capability]}
+              </label>
+            ))}
+          </fieldset>
           <p className="admin-help">
             Owners can publish, manage staff and view backup status. The final active owner cannot
             be deactivated.
@@ -210,8 +199,8 @@ export function StaffManager({
                 <th scope="col">Email</th>
                 <th scope="col">Role</th>
                 <th scope="col">Membership</th>
-                {neon && <th scope="col">Responsibilities</th>}
-                {neon && <th scope="col">Sign-in</th>}
+                <th scope="col">Responsibilities</th>
+                <th scope="col">Sign-in</th>
                 <th scope="col">
                   <span className="sr-only">Action</span>
                 </th>
@@ -223,13 +212,10 @@ export function StaffManager({
                   <th scope="row">{staff.email}</th>
                   <td>{staff.role}</td>
                   <td>{staff.active ? "Active" : "Inactive"}</td>
-                  {neon && (
-                    <td>
-                      {staff.capabilities?.map((item) => capabilityLabels[item]).join(", ") ||
-                        "None"}
-                    </td>
-                  )}
-                  {neon && <td>{staff.bound ? "Signed in" : "Invitation pending"}</td>}
+                  <td>
+                    {staff.capabilities?.map((item) => capabilityLabels[item]).join(", ") || "None"}
+                  </td>
+                  <td>{staff.bound ? "Signed in" : "Invitation pending"}</td>
                   <td>
                     <div className="admin-row-actions">
                       <Button
@@ -251,7 +237,7 @@ export function StaffManager({
                       >
                         Edit<span className="sr-only"> {staff.email}</span>
                       </Button>
-                      {neon && staff.bound && staff.id !== selfId && (
+                      {staff.bound && staff.id !== selfId && (
                         <Button
                           type="button"
                           variant="outline"

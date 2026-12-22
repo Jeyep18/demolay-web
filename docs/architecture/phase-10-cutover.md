@@ -1,7 +1,8 @@
 # Phase 10 — Supabase-to-Neon import and cutover
 
-Status: the cutover ran on 2026-12-22. The admin, publishing, media and backups run on Neon and Workers KV. Open
-Phase 9 rows: a phone and screen reader pass of the public site, and a custom domain if one is added. Read
+Status: the cutover ran on 2026-12-22. The admin, publishing, media and backups run on Neon and Workers KV. The
+importer and the rest of the Supabase code were removed in Phase 10.1, so this page is a record: see
+[phase-10-1-supabase-retirement.md](phase-10-1-supabase-retirement.md). Read
 [phase-9-acceptance.md](phase-9-acceptance.md) first.
 
 ## Owner decisions
@@ -121,10 +122,9 @@ seeds the first owner: the import brings the staff list.
 
 ## Rollback
 
-Until editors resume work on Neon: set `CMS_MODE=supabase`, remove `ADMIN_BACKEND`, roll the admin and
-visitor Workers back to their previous versions (`wrangler rollback`), and set the Supabase editors
-active again. Supabase still holds every record. After editors resume on Neon, a rollback loses their
-Neon changes unless they are entered again in Supabase. Supabase is retired only in Phase 10.1.
+A return to Supabase ended with Phase 10.1. Before that, it meant setting `CMS_MODE=supabase`, rolling both
+Workers back and setting the Supabase editors active again. Neon is now restored from its own backups: see
+[phase-8-recovery.md](phase-8-recovery.md).
 
 ## Limits
 

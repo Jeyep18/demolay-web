@@ -1,4 +1,4 @@
-// HTTP helpers shared by the Supabase admin API and the Neon staff API.
+// HTTP helpers for the staff API.
 const MAX_JSON = 256 * 1024;
 export const secureHeaders = {
   "Cache-Control": "no-store, private",

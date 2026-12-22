@@ -5,7 +5,6 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unstable_dev } from "wrangler";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
-import { upgradeSnapshot } from "../src/lib/legacy.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { installationEventSlug, manilaDate, sortChapterEvents } from "../src/lib/chapter-events.ts";
 import { formatMoney } from "../src/lib/finance.ts";
@@ -15,7 +14,7 @@ const privateOrigin =
 
 export async function verifyVisitor(request, expectedPages) {
   const snapshot = snapshotSchema.parse(
-    upgradeSnapshot(JSON.parse(await readFile("src/data/published-content.json", "utf8"))),
+    JSON.parse(await readFile("src/data/published-content.json", "utf8")),
   );
   const stories = snapshot.content.flatMap((record) => {
     if (record.kind === "event") return [`/events/${record.slug}`];

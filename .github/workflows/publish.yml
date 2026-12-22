@@ -19,54 +19,26 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
-      - name: Check for approved CMS updates
-        id: queue
-        if: vars.CMS_MODE == 'supabase'
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FORCE_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
-        run: |
-          node --input-type=module <<'JS'
-          import { appendFileSync } from 'node:fs';
-          const {SUPABASE_URL:url,SUPABASE_SERVICE_ROLE_KEY:key,FORCE_PUBLISH:force}=process.env;
-          if (!url || !key || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)) throw new Error('Publishing configuration is incomplete.');
-          const response=await fetch(`${url}/rest/v1/rpc/cms_rebuild_pending`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(15000)});
-          if (!response.ok) throw new Error('Publication queue is unavailable.');
-          const result=await response.json();
-          if (!Array.isArray(result.items)) throw new Error('Publication queue is invalid.');
-          appendFileSync(process.env.GITHUB_OUTPUT,`needed=${force==='true'||result.items.length>0}\n`);
-          JS
       - name: Check the visitor calendar for a Manila date rollover
         id: calendar
-        if: github.event_name != 'workflow_dispatch' && steps.queue.outputs.needed != 'true' && (vars.CMS_MODE != 'supabase' || vars.WEBSITE_PUBLISH_TARGET == 'visitor')
+        if: github.event_name != 'workflow_dispatch'
         run: npx --yes --package=node@24.14.0 node scripts/check-visitor-calendar.mjs
       - name: Verify Node and install locked dependencies
-        if: vars.CMS_MODE == 'neon' || github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
         run: |
           npx --yes --package=node@24.14.0 node --version
           npx --yes bun@1.4.3 install --frozen-lockfile
       - name: Verify security and database boundaries
-        if: vars.CMS_MODE == 'neon' || github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
         run: |
           npx --yes bun@1.4.3 audit
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
-          npx --yes --package=node@24.14.0 node scripts/test-database.mjs
           npx --yes --package=node@24.14.0 node --test tests/chapter-events.test.mjs
-          npx --yes --package=node@24.14.0 node --test tests/security.test.mjs tests/admin-edge.test.mjs tests/mfa-recovery.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/visitor-worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs
+          npx --yes --package=node@24.14.0 node --test tests/security.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/visitor-worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs
       - name: Rebuild and deploy only approved content
-        if: vars.CMS_MODE == 'neon' || github.event_name == 'workflow_dispatch' || steps.queue.outputs.needed == 'true' || steps.calendar.outputs.refresh == 'true'
         env:
-          # Neon mode installs every run; scripts/publish.mjs reads ops.publication_job and exits when idle.
-          PUBLISH_SOURCE: ${{ vars.CMS_MODE == 'supabase' && 'supabase' || vars.CMS_MODE == 'neon' && 'neon' || 'static' }}
-          NEON_PUBLISHER_URL: ${{ vars.CMS_MODE == 'neon' && secrets.NEON_PUBLISHER_URL || '' }}
-          KV_MEDIA_NAMESPACE_ID: ${{ vars.CMS_MODE == 'neon' && vars.KV_MEDIA_NAMESPACE_ID || '' }}
-          WEBSITE_PUBLISH_TARGET: ${{ vars.CMS_MODE == 'supabase' && vars.WEBSITE_PUBLISH_TARGET || 'visitor' }}
-          SUPABASE_URL: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_URL || '' }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_PUBLISHABLE_KEY || '' }}
-          VITE_SUPABASE_URL: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_URL || '' }}
-          VITE_CMS_REMOTE_MEDIA: ${{ vars.CMS_MODE == 'supabase' && 'true' || 'false' }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ vars.CMS_MODE == 'supabase' && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
+          # scripts/publish.mjs reads ops.publication_job and exits when nothing is waiting.
+          PUBLISH_SOURCE: neon
+          NEON_PUBLISHER_URL: ${{ secrets.NEON_PUBLISHER_URL }}
+          KV_MEDIA_NAMESPACE_ID: ${{ vars.KV_MEDIA_NAMESPACE_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           FORCE_PUBLISH: ${{ (github.event_name == 'workflow_dispatch' || steps.calendar.outputs.refresh == 'true') && 'true' || 'false' }}

@@ -1,13 +1,12 @@
 import { unstable_dev } from "wrangler";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { upgradeSnapshot } from "../src/lib/legacy.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { normalizePrerenderHtml } from "./prerender-html.mjs";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
 
 const snapshot = snapshotSchema.parse(
-  upgradeSnapshot(JSON.parse(await readFile("src/data/published-content.json", "utf8"))),
+  JSON.parse(await readFile("src/data/published-content.json", "utf8")),
 );
 const { reports } = readPublicSnapshot(snapshot);
 const paths = [

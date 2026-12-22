@@ -15,10 +15,12 @@ export default defineConfig({
         if (command !== "serve") return;
         const values = loadEnv(mode, process.cwd(), "");
         for (const key of [
-          "SUPABASE_URL",
-          "SUPABASE_PUBLISHABLE_KEY",
           "APP_ORIGIN",
-          "SESSION_SECRET",
+          "BETTER_AUTH_SECRET",
+          "GOOGLE_CLIENT_ID",
+          "GOOGLE_CLIENT_SECRET",
+          "DATABASE_URL_AUTH",
+          "DATABASE_URL_ADMIN",
         ]) {
           if (values[key]) process.env[key] = values[key];
         }

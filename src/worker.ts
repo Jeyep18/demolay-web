@@ -1,15 +1,11 @@
 import manifest from "./data/static-manifest.json" with { type: "json" };
 import { selectedReport } from "./lib/report-period.ts";
-import { dispatchAdmin, handleEdgeRate, type AdminEdgeEnv } from "./server/admin-edge.ts";
 import { contentRoutes, type ContentEnv } from "./server/content-api.ts";
 import { financeRoutes } from "./server/finance-api.ts";
 import { handleStaffApi, type StaffAuthEnv, type WaitUntil } from "./server/staff-auth.ts";
 
-type Env = AdminEdgeEnv &
-  StaffAuthEnv &
+type Env = StaffAuthEnv &
   ContentEnv & {
-    // "neon" switches administration to Better Auth on Neon; Supabase stays the default until cutover.
-    ADMIN_BACKEND?: string;
     ASSETS: { fetch(request: Request): Promise<Response> };
     RELEASE_APPROVED?: string;
     STAGING_REQUIRE_STAFF?: string;
@@ -47,7 +43,7 @@ function protect(response: Response, env: Env, admin: boolean) {
     .join(" ");
   headers.set(
     "Content-Security-Policy",
-    `default-src 'self'; script-src 'self' ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests`,
+    `default-src 'self'; script-src 'self' ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests`,
   );
   if (admin) {
     headers.set("Cache-Control", "no-store, private");
@@ -61,11 +57,7 @@ export default {
   async fetch(request: Request, env: Env, ctx?: WaitUntil): Promise<Response> {
     const url = new URL(request.url);
     const adminApi = (req: Request) =>
-      env.ADMIN_BACKEND === "neon"
-        ? handleStaffApi(req, env, ctx, undefined, [...contentRoutes(env), ...financeRoutes(env)])
-        : dispatchAdmin(req, env);
-    if (url.pathname === "/api/internal/admin-edge-rate")
-      return protect(await handleEdgeRate(request, env), env, true);
+      handleStaffApi(req, env, ctx, undefined, [...contentRoutes(env), ...financeRoutes(env)]);
     if (url.pathname.startsWith("/api/")) return protect(await adminApi(request), env, true);
     if (!["GET", "HEAD"].includes(request.method))
       return protect(new Response("Method not allowed", { status: 405 }), env, true);

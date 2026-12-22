@@ -18,11 +18,11 @@ import {
   termSummary,
   eventFinanceSummary,
 } from "../src/lib/finance.ts";
-import { convertLegacyReport, upgradeContent, upgradeSnapshot } from "../src/lib/legacy.ts";
+import { upgradeContent, upgradeSnapshot } from "./legacy-fixtures.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { reportSlug, selectedReport } from "../src/lib/report-period.ts";
 
-// The sample fixtures are in the Supabase (legacy) format; the visitor reads them after conversion.
+// The sample fixtures use the older half-year term format; the visitor reads them after conversion.
 const record = (kind, slug, title, payload) => ({
   id: crypto.randomUUID(),
   kind,
@@ -195,7 +195,6 @@ test("legacy conversion: half-year dates, officer labels, events without termId"
   assert.equal(upgradeContent(article), article, "only events and officers change");
   const converted = upgradeSnapshot(legacy);
   assert.deepEqual(upgradeSnapshot(converted), converted, "conversion runs once");
-  assert.throws(() => convertLegacyReport({ term: {} }, []));
   assert.equal(reportSlug("2026–2027 Term"), "2026-2027-term");
 });
 test("report links resolve only published reports, including older half-year links", () => {

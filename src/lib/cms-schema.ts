@@ -20,7 +20,6 @@ const day = z
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === s;
   }, "Choose a valid date.");
 const money = z.number().int().min(0).max(9_000_000_000_000);
-const termId = z.string().regex(/^\d{4}-[AB]$/);
 export const slugSchema = z
   .string()
   .min(1)
@@ -35,16 +34,14 @@ export const contentKindSchema = z.enum([
   "policy",
 ]);
 export type ContentKind = z.infer<typeof contentKindSchema>;
-// Supabase content format: events and officers carry a YYYY-A|B termId. Kept for the Supabase admin
-// and for converting its snapshot (src/lib/legacy.ts) until cutover.
-export const legacyPayloadSchemas = {
+// An event's term comes from its date; officers carry a plain-text term label (Phase 6, owner decision).
+export const payloadSchemas = {
   event: z
     .object({
       iso: day,
       time: required(80),
       place: required(300),
       state: z.enum(["planned", "completed"]),
-      termId,
       host: required(),
       lead: required(),
       summary: required(1500),
@@ -67,50 +64,40 @@ export const legacyPayloadSchemas = {
   officer: z
     .object({
       name: required(),
-      termId,
       eventSlug: slugSchema,
       summary: required(5000),
       lesson: required(5000),
+      term: required(100),
     })
     .strict(),
   settings: z.object({ body: paragraphs }).strict(),
   policy: z.object({ body: paragraphs }).strict(),
 };
-// Neon and visitor format (Phase 6, owner decision): an event's term comes from its date; officers carry a
-// plain-text term label.
-export const payloadSchemas = {
-  ...legacyPayloadSchemas,
-  event: legacyPayloadSchemas.event.omit({ termId: true }),
-  officer: legacyPayloadSchemas.officer.omit({ termId: true }).extend({ term: required(100) }),
-};
-const saveSchema = (schemas: typeof payloadSchemas | typeof legacyPayloadSchemas) =>
-  z
-    .object({
-      id: z.string().uuid().optional(),
-      kind: contentKindSchema,
-      slug: slugSchema,
-      title: required(),
-      payload: z.unknown(),
-      mediaIds: z.array(z.string().uuid()).max(20).default([]),
-      expectedVersion: z.number().int().positive().optional(),
-    })
-    .strict()
-    .superRefine((record, ctx) => {
-      const parsed = schemas[record.kind].safeParse(record.payload);
-      if (!parsed.success)
-        for (const issue of parsed.error.issues)
-          ctx.addIssue({ ...issue, path: ["payload", ...issue.path] });
-      if (record.id && !record.expectedVersion)
-        ctx.addIssue({
-          code: "custom",
-          path: ["expectedVersion"],
-          message: "Reload this draft before saving.",
-        });
-      if (new Set(record.mediaIds).size !== record.mediaIds.length)
-        ctx.addIssue({ code: "custom", path: ["mediaIds"], message: "Choose each photo once." });
-    });
-export const saveContentSchema = saveSchema(payloadSchemas);
-export const legacySaveContentSchema = saveSchema(legacyPayloadSchemas);
+export const saveContentSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    kind: contentKindSchema,
+    slug: slugSchema,
+    title: required(),
+    payload: z.unknown(),
+    mediaIds: z.array(z.string().uuid()).max(20).default([]),
+    expectedVersion: z.number().int().positive().optional(),
+  })
+  .strict()
+  .superRefine((record, ctx) => {
+    const parsed = payloadSchemas[record.kind].safeParse(record.payload);
+    if (!parsed.success)
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({ ...issue, path: ["payload", ...issue.path] });
+    if (record.id && !record.expectedVersion)
+      ctx.addIssue({
+        code: "custom",
+        path: ["expectedVersion"],
+        message: "Reload this draft before saving.",
+      });
+    if (new Set(record.mediaIds).size !== record.mediaIds.length)
+      ctx.addIssue({ code: "custom", path: ["mediaIds"], message: "Choose each photo once." });
+  });
 export const actionSchema = z
   .object({
     id: z.string().uuid(),
@@ -123,84 +110,8 @@ export const actionSchema = z
     (a) => a.action === "submit" || a.reason.length >= 5,
     "Explain this publication or archive action in at least five characters.",
   );
-const term = z
-  .object({
-    id: termId,
-    year: z.number().int().min(1900).max(2200),
-    half: z.enum(["A", "B"]),
-    opening: money,
-    proposedSponsors: money,
-    proposedFundraising: money,
-  })
-  .strict()
-  .refine((t) => t.id === `${t.year}-${t.half}`, "Term ID must match its year and half.");
-const id = required(100);
-export const financePayloadSchema = z
-  .object({
-    term,
-    projects: z
-      .array(
-        z
-          .object({
-            id,
-            title: required(),
-            eventSlug: slugSchema,
-            termId,
-            proposed: money.nullable(),
-            notes: text(),
-            responsible: required(),
-          })
-          .strict(),
-      )
-      .max(100),
-    income: z
-      .array(
-        z
-          .object({
-            id,
-            termId,
-            date: day,
-            kind: z.enum(["sponsor", "fundraising"]),
-            description: required(),
-            amount: money,
-          })
-          .strict(),
-      )
-      .max(1000),
-    expenses: z
-      .array(
-        z
-          .object({
-            id,
-            projectId: id,
-            date: day,
-            category: required(),
-            description: required(),
-            amount: money,
-            responsible: required(),
-          })
-          .strict(),
-      )
-      .max(1000),
-  })
-  .strict()
-  .superRefine((p, ctx) => {
-    for (const key of ["projects", "income", "expenses"] as const)
-      if (new Set(p[key].map((r) => r.id)).size !== p[key].length)
-        ctx.addIssue({ code: "custom", path: [key], message: "Every row needs a unique ID." });
-    const projects = new Set(p.projects.map((r) => r.id));
-    if (
-      p.projects.some((r) => r.termId !== p.term.id) ||
-      p.income.some((r) => r.termId !== p.term.id) ||
-      p.expenses.some((r) => !projects.has(r.projectId))
-    )
-      ctx.addIssue({
-        code: "custom",
-        message: "Financial rows must belong to this term and its projects.",
-      });
-  });
 // Published finance report (Phase 6): the snapshot fin.report_payload builds from verified entries.
-// Imported historical reports are converted to the same shape (src/lib/legacy.ts).
+// Imported historical reports have the same shape.
 const line = z
   .object({
     date: day,
@@ -254,15 +165,6 @@ export const financeReportSchema = z
     payload: reportPayloadSchema,
     approved_at: z.string().max(40).nullable(),
   })
-  .strict();
-export const saveFinanceSchema = z
-  .object({
-    payload: financePayloadSchema,
-    expectedVersion: z.number().int().positive().nullable().optional(),
-  })
-  .strict();
-export const publishFinanceSchema = z
-  .object({ termId, expectedVersion: z.number().int().positive(), reason: required(1000) })
   .strict();
 export const staffSchema = z
   .object({

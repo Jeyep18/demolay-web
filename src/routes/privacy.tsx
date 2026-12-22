@@ -117,13 +117,14 @@ function PrivacyPage() {
           provider and the chapter’s Gmail service. Hosting and email providers may process
           information outside the Philippines. Cloudflare hosts the website and stores uploaded
           photographs and private financial receipts; Neon stores chapter content, financial records
-          and staff access records in its Singapore region. An earlier copy of the chapter’s
-          content, photographs and staff access records remains in a paused Supabase project in
-          Tokyo until the chapter retires it. Google provides staff sign-in, Gmail and the private
-          encrypted-backup location. GitHub Actions runs backup and publishing jobs, and
-          Healthchecks.io receives backup-status pings without backup payloads. These services can
-          process information in other locations; no Philippines-only storage promise is made here.
-          Remaining contractual and provider-specific retention details are under review.
+          and staff access records in its Singapore region. The owner keeps one encrypted archive of
+          the chapter’s earlier database, with its content, photographs and staff access records, on
+          a private computer until 22 December 2027 and then deletes it. Google provides staff
+          sign-in, Gmail and the private encrypted-backup location. GitHub Actions runs backup and
+          publishing jobs, and Healthchecks.io receives backup-status pings without backup payloads.
+          These services can process information in other locations; no Philippines-only storage
+          promise is made here. Remaining contractual and provider-specific retention details are
+          under review.
         </p>
       </section>
       <section aria-labelledby="lawful-use">

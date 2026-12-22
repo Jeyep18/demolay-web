@@ -11,5 +11,5 @@
   "kv_namespaces": [{ "binding": "MEDIA", "id": "bf26ba3d9eee4e9dba4cbfb135d6601d" }],
   "images": { "binding": "IMAGES" },
   "observability": { "enabled": false },
-  "vars": { "RELEASE_APPROVED": "false", "STAGING_REQUIRE_STAFF": "true", "ADMIN_BACKEND": "neon" }
+  "vars": { "RELEASE_APPROVED": "false", "STAGING_REQUIRE_STAFF": "true" }
 }

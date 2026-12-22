@@ -9,15 +9,12 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "snapshot": "node scripts/export-snapshot.mjs",
-    "test:database": "node scripts/test-database.mjs",
     "test:neon": "node scripts/test-neon-schema.mjs",
     "test:neon:pg": "node scripts/test-neon-postgres.mjs",
     "test": "node --env-file-if-exists=.env.local --test tests/*.test.mjs",
-    "test:security": "node --env-file-if-exists=.env.local --test tests/security.test.mjs tests/admin-edge.test.mjs tests/mfa-recovery.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs",
+    "test:security": "node --env-file-if-exists=.env.local --test tests/security.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs",
     "deploy": "wrangler deploy --config wrangler.jsonc",
-    "format": "prettier --write .",
-    "build:admin-edge": "node scripts/build-admin-edge.mjs"
+    "format": "prettier --write ."
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -61,8 +58,6 @@
     "@radix-ui/react-toggle": "^1.1.10",
     "@radix-ui/react-toggle-group": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
-    "@supabase/ssr": "0.12.6",
-    "@supabase/supabase-js": "2.117.0",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "1.170.41",
