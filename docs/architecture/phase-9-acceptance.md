@@ -37,7 +37,7 @@ Evidence: **T** automated test, **S** script, **B** browser review (this phase),
 | Accessibility  | No horizontal scroll on a phone                                                               | B, 375 px                                                         | Local pass  |
 | Accessibility  | Tap targets: 44 px for standalone controls; nothing under the 24 px WCAG 2.2 AA minimum       | B; fixed two targets                                              | Local pass  |
 | Accessibility  | Skip link, visible focus, reduced motion                                                      | R `PublicPage.tsx`, `public.css`; T `chapter-motion`              | Local pass  |
-| Accessibility  | Real phone (iOS Safari and Android Chrome) and screen reader pass                             | —                                                                 | **Hosted**  |
+| Accessibility  | Real phone (iOS Safari and Android Chrome) and screen reader pass                             | Owner check of the public site, 2026-12-22                        | Hosted pass |
 | Admin          | Google-only sign-in; every other Better Auth route unreachable                                | T `staff-auth.test.mjs`; R                                        | Local pass  |
 | Admin          | Mandatory authenticator; reuse refused; a Google-only session cannot remove a verified factor | T `staff-auth`, `test:neon`; R                                    | Local pass  |
 | Admin          | 8 h absolute and 30 min idle sessions; staff bound to Google subject                          | T `test:neon`; R                                                  | Local pass  |
@@ -103,7 +103,8 @@ Below the bar: authenticator guessing is limited to 5 tries a minute per staff m
   it elsewhere.
 - **Admin buttons** use the shared 36 px button height, which meets WCAG 2.2 AA (24 px) but not the
   44 px used on the public site. In-page story links are 30 px for the same reason.
-- The browser review used a desktop browser at phone widths, not a real phone or screen reader.
+- The browser review used a desktop browser at phone widths. The owner then checked the public site on phones
+  and with a screen reader and reported no problems; device models were not recorded.
 - The automated contrast check could not read `oklch` colours; those elements were checked by hand.
 
 ## Verification
