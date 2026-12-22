@@ -2,9 +2,9 @@
 
 Naga City Chapter No. 120 · International Order of DeMolay
 
-For editors and owners · Updated 17 October 2026
+For editors, finance staff and owners · Updated 22 December 2026
 
-This guide describes the current admin interface. The website is still in protected staging. Automated publishing and offsite backups have not yet been activated and verified. Do not use production records for practice or assume that clicking Publish has made a change public.
+This guide describes the current admin interface. The website is live, publishing runs once a day and encrypted backups run daily. Do not use real records for practice, and remember that a published change appears publicly only after the next website rebuild.
 
 ## Quick start
 
@@ -17,33 +17,37 @@ This guide describes the current admin interface. The website is still in protec
 
 ## 1. Your account and permissions
 
-| Role   | What you can do                                                                                                                                   |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor | Prepare and edit drafts, upload images, preview saved content, and submit content for approval. Prepare financial report drafts for owner review. |
-| Owner  | All editor tasks, plus publish or archive content, approve financial reports, manage staff, publish policies, and view backup/update status.      |
+| Role               | What you can do                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor             | Prepare and edit drafts, upload images, preview saved content, and submit content for approval.                                                    |
+| Treasurer          | A finance duty added to an account: record entries, attach receipts, add projects, propose budgets, record reconciliations and prepare reports.    |
+| Financial reviewer | A finance duty added to an account: verify or reject entries, and approve budgets, reconciliations and reports prepared by someone else.           |
+| Owner              | All of the above, plus publish or archive content, open and close terms, withdraw reports, manage staff, publish policies, and view backup status. |
 
-An editor will not see owner-only controls. Being invited does not give access to the chapter's Google Drive, GitHub, Cloudflare or Supabase dashboards.
+An editor will not see owner-only controls, and sees **Finances** only with a finance duty. Being invited does not give access to the chapter's Google Drive, GitHub, Cloudflare or Neon dashboards.
 
 **First sign-in:** choose **Set up authenticator**, scan the QR code with an authenticator app, and submit the current code. Keep the QR code and setup key private. Each staff member uses their own Google account and authenticator.
 
+The setup key is shown only once. If you did not finish, choose **Set up authenticator** again; it replaces the unfinished key.
+
 **Later sign-ins:** enter the code from that same authenticator. For owner actions, use **Verify authenticator** near the top of the workspace shortly before publishing or changing staff. Sensitive actions require verification within the last five minutes.
 
-If you lose your authenticator, contact the owner through an established channel. There is no public reset page. Do not share another person's account or ask them to send you their code.
+If you lose your authenticator, contact an owner through an established channel. They can choose **Reset authenticator** beside your name in **Staff**, and you set up a new one at your next sign-in. Owners cannot reset their own, so the chapter should keep two active owners. Do not share another person's account or ask them to send you their code.
 
 ## 2. Find the right section
 
-| Section               | Use it for                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------- |
-| Overview              | A reminder of the editing and approval workflow.                                               |
-| Events                | Announcements and reports about chapter activities.                                            |
-| Articles              | Journal articles and written updates.                                                          |
-| History & officers    | Timeline entries and officer profiles. Choose the appropriate content type within the section. |
-| Finances              | Complete reports for a reporting term, including budgets, income and expenses.                 |
-| Media                 | Uploading images and viewing the private image library.                                        |
-| Chapter settings      | Editable text for the home, chapter, contact and history-introduction pages.                   |
-| Staff — owner only    | Invite staff, change roles or suspend access.                                                  |
-| Policies — owner only | Prepare and publish privacy, cookies and terms pages.                                          |
-| Backups — owner only  | Recorded backup results and website rebuild status.                                            |
+| Section                              | Use it for                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Overview                             | A reminder of the editing and approval workflow.                                               |
+| Events                               | Announcements and reports about chapter activities.                                            |
+| Articles                             | Journal articles and written updates.                                                          |
+| History & officers                   | Timeline entries and officer profiles. Choose the appropriate content type within the section. |
+| Finances — finance duties and owners | The ledger, projects and budgets, reconciliations, term reports, terms and accounts.           |
+| Media                                | Uploading images and viewing the private image library.                                        |
+| Chapter settings                     | Editable text for the home, chapter, contact and history-introduction pages.                   |
+| Staff — owner only                   | Invite staff, change roles or suspend access.                                                  |
+| Policies — owner only                | Prepare and publish privacy, cookies and terms pages.                                          |
+| Backups — owner only                 | Recorded backup results and website rebuild status.                                            |
 
 Use **Search** in a content list to find a record, then **Open** to edit it. **Previous** and **Next** move between result pages. An empty list means there are no matching records; it is not a malfunction.
 
@@ -51,7 +55,7 @@ Use **Search** in a content list to find a record, then **Open** to edit it. **P
 
 1. Open **Events** or **Articles**, then choose its **Create** button.
 2. Enter the **Title** and **URL slug**. A slug is the final part of the public address: `chapter-service-day` would appear after `/events/` or `/articles/`. Use lowercase words separated by hyphens. Choose it carefully and avoid changing an established address without discussing existing links with the owner.
-3. Complete the labelled fields. Events include the date, time, venue, reporting term, host, project lead, summary and event state. Articles include the publication date, article category and excerpt.
+3. Complete the labelled fields. Events include the date, time, venue, host, project lead, summary and event state. Articles include the publication date, article category and excerpt.
 4. Add the main text. Separate paragraphs with a blank line where the form requests paragraphs. For a longer story, use **Add story section** and fill in its heading, anchor and paragraphs. An anchor is a short section label such as `what-happened`; keep each one distinct within the story. Use plain text, without HTML, scripts or pasted embed code.
 5. Choose uploaded images and arrange them. The first selected image is the cover. **Move earlier** and **Move later** change their order; **Remove selection** detaches an image from this draft.
 6. Choose **Save draft** and wait for the confirmation.
@@ -67,11 +71,11 @@ An event's state describes what actually happened. A date passing does not autom
 1. Open the submitted record and inspect its saved preview.
 2. Check the facts, names, consent, image rights and related reporting term.
 3. Choose **Verify authenticator** and verify again if needed.
-4. Enter a meaningful **Publication / archive reason**, such as “Reviewed event details and approved photographs.”
+4. Enter a meaningful **Publication / archive reason** of at least 5 characters, such as “Reviewed event details and approved photographs.”
 5. Choose **Approve and publish**.
 6. In **Backups → Website updates**, check whether the update is waiting, failed or **Live**. After a successful rebuild, open the public page and confirm the result.
 
-**Approval and a live website update are separate steps.** The published data must be rebuilt and deployed before public pages change. While publishing automation is not active, approved changes will remain pending. Once configured, the workflow is intended to check hourly and can be run manually by the technical operator; timing is not guaranteed.
+**Approval and a live website update are separate steps.** The published data must be rebuilt and deployed before public pages change. The rebuild runs once a day at about **12:17 AM, Philippine time**, and the technical operator can run it sooner. Until it succeeds, approved changes stay pending.
 
 | Status or message                    | Meaning                                                                             |
 | ------------------------------------ | ----------------------------------------------------------------------------------- |
@@ -87,7 +91,7 @@ An event's state describes what actually happened. A date passing does not autom
 
 Open the existing record, make changes, and repeat **Save draft → Preview saved draft → Submit for approval → owner approval**. The previous published version remains live while its replacement is being prepared.
 
-An owner can withdraw a record by entering a reason, selecting **Archive**, and confirming. This retains its history. If image removal fails, use **Retry public image cleanup**. Images still used by other published records remain available. Copies already downloaded by visitors cannot be recalled.
+An owner can withdraw a record by entering a reason, selecting **Archive**, and confirming. This retains its history. The page and any images used only by it leave the website at the next successful rebuild. Images still used by other published records remain available. Copies already downloaded by visitors cannot be recalled.
 
 If you see an editing conflict, another saved revision has changed since you opened the record. Copy your unsaved text somewhere private, reopen the latest record, and reconcile the changes with the other editor. Do not repeatedly submit an outdated version.
 
@@ -107,57 +111,55 @@ Uploading does not publish a photograph. Originals and pending images remain pri
 
 **History:** add the year or period, timeline label, short introduction and supporting text. Use verified dates and facts.
 
-**Officers:** enter the officer's name, term, related event address, summary and reflection. A term looks like `2026-A` or `2026-B`. The related event address is its slug only, such as `officer-installation`, rather than the full website URL. Use the same term and event identifiers as the linked records.
+**Officers:** enter the officer's name, term, related event address, summary and reflection. The term is plain text, such as `2026–2027 term`. The related event address is its slug only, such as `officer-installation`, rather than the full website URL.
 
 **Chapter settings:** select the intended page from **URL slug**: `home`, `chapter`, `contact` or `history-intro`. Edit an existing record for that page when one exists. This edits supported text content; it is not a general page-layout designer.
 
 **Policies:** owners select `privacy`, `cookies` or `terms`. Review notices with the chapter's responsible person before publishing. Publishing follows the same saved-draft, preview, submission and owner-approval process as other content.
 
-## 8. Prepare a financial report
+## 8. Keep the financial records
 
-Financial reports use a different review screen from articles and events.
+**Finances** is a running ledger. Entries are recorded as they happen, and only entries verified by a reviewer count toward balances and reports. While **Independent review** is on, nobody can review or approve their own finance records, so two people must take part.
 
-1. Open **Finances** and choose **Create term report**, or open an existing report.
-2. Enter the **Term ID**, **Year**, **Term half** and **Opening balance (₱)**. Confirm the opening balance agrees with the previous term's approved closing balance.
-3. Enter proposed sponsorship and fundraising figures as plans, separate from money actually received.
-4. Use **Add project**, **Add income** and **Add expense** to record the actual information. Remove a draft row only when it should no longer be part of the report, then save.
-5. Choose **Save report draft**, then **Preview saved report**. An editor should tell the owner the saved report is ready; this screen has no separate Submit for approval button.
-6. The owner checks the full report, verifies their authenticator, enters a **Publication reason**, and chooses **Approve and publish report**.
-7. Check the website rebuild result before treating the public report as updated.
+**Set up (owner, once):** in **Terms and accounts**, add the chapter's account, then open the first term with its label, start date and verified opening balance from the account statement. Later terms carry the balance forward.
 
-Enter pesos with up to two decimal places and **without commas**: use `1250.50`, not `1,250.50`. The system stores exact centavos automatically.
+**During the term**
 
-| Field                  | Plain-language explanation                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Term ID                | The reporting period label, such as `2026-A`. Use the same label throughout that report and its events.                       |
-| Project ID             | A unique label connecting a project's budget and expenses, such as `reading-project`.                                         |
-| Related event slug     | The final address segment of the event describing that activity.                                                              |
-| Income ID / Expense ID | A distinct label for each entry, such as `donation-001` or `books-001`. Keep it stable when correcting an existing entry.     |
-| Proposed budget        | The planned spending amount. Leave an optional unknown budget blank; enter zero only when the approved budget really is zero. |
-| Income                 | Money actually received, with the appropriate source and date.                                                                |
-| Expense                | Money actually spent, assigned to the matching Project ID.                                                                    |
+1. The treasurer adds projects under **Projects** and proposes each budget. A reviewer approves it.
+2. The treasurer records each income or expense under **Ledger**, then attaches the receipt (PDF, JPEG, PNG or WebP, up to 10 MiB).
+3. A reviewer checks the entry and receipt, then chooses **Verify**, or **Reject** with a reason.
+4. Entries are not edited or deleted. Correct a verified entry with a **Reversal** or **Refund**, then record the right entry.
 
-Opening balance + actual income − actual expenses = closing balance. Planned budgets and expected income are not actual transactions. Check every identifier carefully; using a different spelling can break the link between records.
+**At the end of the term**
 
-Corrections require owner review and a clear reason. If a correction affects a later term's opening balance, stop and ask the owner/technical operator to reconcile the linked reports. There is no screen for automatically correcting several linked terms together.
+1. Review every entry.
+2. Under **Reconciliation**, the treasurer records the account statement balance on the term's end date. It must match the ledger. A reviewer chooses **Mark reviewed**.
+3. An owner closes the term under **Terms and accounts**. A closed term and its entries cannot change.
+4. Under **Reports**, the treasurer chooses **Prepare report**. A different reviewer checks it and chooses **Approve for publication**.
+5. The report becomes public after the next website rebuild.
+
+Enter pesos with up to two decimal places and **without commas**: use `1250.50`, not `1,250.50`. Public reports show approved, verified entries only. Receipts and account details stay private, but entry descriptions in a published report are public, so leave personal details out of them.
+
+To correct a published report, prepare a corrected version with a reason. An owner can also withdraw a published report.
 
 ## 9. Manage staff — owners only
 
 1. Open **Staff**.
 2. Enter the person's exact **Google account email**.
 3. Choose **Editor** for content preparation, or **Owner** only when they should also publish and control staff access.
-4. Keep **Active** enabled and choose **Save staff access**. Verify your authenticator first if required.
-5. Send the person the admin link yourself. They sign in with their own account and enroll their own authenticator. Do not assume saving an invitation emails them automatically.
+4. Under **Financial responsibilities**, tick **Treasurer** or **Financial reviewer** if they have that duty. Give the two duties to different people. Owners already have both.
+5. Keep **Active membership** ticked and choose **Save staff access**. Verify your authenticator first if required.
+6. Send the person the admin link yourself. They sign in with their own account and enroll their own authenticator. Do not assume saving an invitation emails them automatically.
 
-To update access, choose **Edit** beside their email, adjust the role or **Active** setting, and save. Turning off **Active** suspends CMS access, including with an existing sign-in token. The final active owner cannot be removed through this screen.
+To update access, choose **Edit** beside their email, adjust the role, duties or **Active membership** setting, and save. Turning off **Active membership** suspends CMS access, including with an existing sign-in token. The final active owner cannot be removed through this screen.
 
 ## 10. Check backups — owners only
 
 Open **Backups** and choose **Refresh status**. This page shows recorded results; it does not run a backup or restore the website.
 
-A missing success record, failed run or a backup older than **30 hours** needs attention from the technical operator. Do not assume data is protected because a backup screen exists. Once configured, the intended schedule is approximately **3:17 AM, Philippine time**, with 30 days of retained recovery points. A successful backup still needs a tested restoration procedure.
+A missing success record, failed run or a backup older than **30 hours** needs attention from the technical operator. Backups run at approximately **3:17 AM, Philippine time**, with 30 days of retained recovery points. Work done after the latest backup is not protected until the next one.
 
-At the time of this guide, live offsite backup authorization, scheduling and restoration remain release gates.
+The first restore test passed on 22 December 2026. The owner repeats it every three months and after any database structure change. Restoring needs the private recovery keys, so keep an offline copy of them.
 
 ## 11. Common problems
 
@@ -181,4 +183,4 @@ At the time of this guide, live offsite backup authorization, scheduling and res
 - Confirm public updates after a successful rebuild.
 - Sign out when you finish.
 
-This guide was checked against the implemented screens and button labels. It is not evidence that every hosted workflow, scheduled backup or release gate has been completed.
+This guide was checked against the implemented screens and button labels.

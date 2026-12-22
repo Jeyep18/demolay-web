@@ -106,21 +106,24 @@ function PrivacyPage() {
       <section aria-labelledby="providers">
         <h2 id="providers">Services, recipients and overseas processing</h2>
         <p>
-          The chapter website serves its fonts directly. Your browser requests published event
-          photographs from Supabase storage. Supabase receives the network information needed to
-          deliver each image. The chapter website serves the installation video directly.
+          The chapter website serves its fonts, published event photographs and the installation
+          video directly through Cloudflare, which receives the network information needed to
+          deliver them.
         </p>
         <p>
           Clicking Facebook opens a separate service governed by{" "}
           <a href="https://www.facebook.com/privacy/policy/">Meta’s Privacy Policy</a>. The site
           does not embed a Facebook feed or tracking pixel. Sending email involves your email
           provider and the chapter’s Gmail service. Hosting and email providers may process
-          information outside the Philippines. Cloudflare hosts the website; Supabase stores chapter
-          content and staff access records in its Tokyo region. Google provides staff sign-in, Gmail
-          and the private encrypted-backup location. GitHub Actions runs backup and publishing jobs,
-          and Healthchecks.io receives backup-status pings without backup payloads. These services
-          can process information in other locations; no Philippines-only storage promise is made
-          here. Remaining contractual and provider-specific retention details are under review.
+          information outside the Philippines. Cloudflare hosts the website and stores uploaded
+          photographs and private financial receipts; Neon stores chapter content, financial records
+          and staff access records in its Singapore region. An earlier copy of the chapter’s
+          content, photographs and staff access records remains in a paused Supabase project in
+          Tokyo until the chapter retires it. Google provides staff sign-in, Gmail and the private
+          encrypted-backup location. GitHub Actions runs backup and publishing jobs, and
+          Healthchecks.io receives backup-status pings without backup payloads. These services can
+          process information in other locations; no Philippines-only storage promise is made here.
+          Remaining contractual and provider-specific retention details are under review.
         </p>
       </section>
       <section aria-labelledby="lawful-use">
@@ -153,10 +156,10 @@ function PrivacyPage() {
       <section aria-labelledby="retention">
         <h2 id="retention">Storage, retention and security</h2>
         <p>
-          Approved chapter content is managed in Supabase and exported into public website files.
-          Public visitors do not submit records to the chapter database. Theme storage remains in
-          your browser until changed or cleared; it has no automatic expiry. The site does not
-          automatically delete mailbox messages or provider logs.
+          Approved chapter content is managed in a Neon database and exported into public website
+          files. Public visitors do not submit records to the chapter database. Theme storage
+          remains in your browser until changed or cleared; it has no automatic expiry. The site
+          does not automatically delete mailbox messages or provider logs.
         </p>
         <ul>
           <li>
@@ -181,9 +184,9 @@ function PrivacyPage() {
           The owner and authorized managers carry out these reviews and mailbox deletions manually.
           No automatic staff or audit-record purge is implemented. Legal holds or unresolved matters
           can require longer retention. GitHub job logs and artifacts are configured for 90 days.
-          Supabase's standard Free plan provides up to one day of API and database log access; this
-          is not a promise that every provider copy is erased after one day. Other provider records
-          follow their applicable terms and settings, which remain under review.
+          Neon’s Free plan keeps up to six hours of database history for recovery; this is not a
+          promise that every provider copy is erased after that time. Other provider records follow
+          their applicable terms and settings, which remain under review.
         </p>
         <p>
           Public pages are accessible to anyone with the address. Removing an item from the site

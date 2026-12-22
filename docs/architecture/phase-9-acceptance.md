@@ -1,8 +1,7 @@
 # Phase 9 — Production acceptance
 
-Status: accepted locally. Nothing hosted has changed. The rows marked **Hosted** must pass on hosted
-services after the Phase 7 and Phase 8 setup checklists are authorized and done, before the Phase 10
-cutover. Read [phase-8-recovery.md](phase-8-recovery.md) first.
+Status: accepted locally, and most **Hosted** rows passed after the 2026-12-22 cutover. The rows still marked
+**Hosted** are open. Read [phase-8-recovery.md](phase-8-recovery.md) first.
 
 ## Decisions
 
@@ -26,38 +25,40 @@ public report, and an unpublished title edit changed the next report.
 
 Evidence: **T** automated test, **S** script, **B** browser review (this phase), **R** code review.
 
-| Area           | Requirement                                                                                   | Evidence                                                 | Status     |
-| -------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------- |
-| Visitor        | All pages build, prerender and verify; no private origins in the package                      | S `publish.mjs` dry run (12 pages), `verify-visitor.mjs` | Local pass |
-| Visitor        | Only GET/HEAD; allowlisted paths; admin, OAuth and internal report paths return 404           | T `visitor-worker.test.mjs`; R                           | Local pass |
-| Visitor        | Security headers and CSP without inline scripts; pages refuse framing                         | T `public-pages`, `security`; B (framing refused)        | Local pass |
-| Visitor        | Reports and event finance summaries render from Neon-format reports                           | S `test-visitor-finance.mjs` (18 pages)                  | Local pass |
-| Visitor        | Same result on the hosted Worker and custom domain                                            | —                                                        | **Hosted** |
-| Accessibility  | `lang`, title, one `h1`, `main`, no heading skips, image alt, named links and fields          | B, 13 pages at 375 and 1280 px                           | Local pass |
-| Accessibility  | No horizontal scroll on a phone                                                               | B, 375 px                                                | Local pass |
-| Accessibility  | Tap targets: 44 px for standalone controls; nothing under the 24 px WCAG 2.2 AA minimum       | B; fixed two targets                                     | Local pass |
-| Accessibility  | Skip link, visible focus, reduced motion                                                      | R `PublicPage.tsx`, `public.css`; T `chapter-motion`     | Local pass |
-| Accessibility  | Real phone (iOS Safari and Android Chrome) and screen reader pass                             | —                                                        | **Hosted** |
-| Admin          | Google-only sign-in; every other Better Auth route unreachable                                | T `staff-auth.test.mjs`; R                               | Local pass |
-| Admin          | Mandatory authenticator; reuse refused; a Google-only session cannot remove a verified factor | T `staff-auth`, `test:neon`; R                           | Local pass |
-| Admin          | 8 h absolute and 30 min idle sessions; staff bound to Google subject                          | T `test:neon`; R                                         | Local pass |
-| Admin          | Exact `Origin` plus CSRF token on every POST                                                  | T `staff-auth`, `content-api`, `finance-api`             | Local pass |
-| Admin          | Owner-only actions refused for other roles; owner cannot reset their own MFA                  | T `test:neon` (243), `staff-auth`                        | Local pass |
-| Admin          | Signed-out screen: labelled, no phone overflow                                                | B (signed-in screens need Google sign-in)                | Local pass |
-| Admin          | Signed-in screens on a phone; first owner enrolment; break-glass                              | —                                                        | **Hosted** |
-| Content/media  | Upload type, size and hourly limits; 900 MB ceiling; private KV keys from the server          | T `content-api.test.mjs`; R                              | Local pass |
-| Content/media  | Cloudflare Images conversion and KV bindings                                                  | — (needs the KV namespace)                               | **Hosted** |
-| Finance        | Independent review of entries, budgets, reconciliations and reports                           | T `finance-api`, `test:neon`                             | Local pass |
-| Finance        | A term closes only on a reviewed reconciliation that matches the ledger                       | T `finance-api`                                          | Local pass |
-| Finance        | Visitors see approved, published reports with verified entries only; no receipts or accounts  | T `finance-api`, `test:neon`, `publisher`                | Local pass |
-| Finance        | Reports name events by their live publication                                                 | T `finance-api` (new)                                    | Local pass |
-| Publication    | Jobs, retry on failure, reports stay pending until a build succeeds                           | T `publisher.test.mjs`                                   | Local pass |
-| Publication    | Daily run downloads KV media and deploys the visitor Worker                                   | —                                                        | **Hosted** |
-| Backup/restore | One consistent snapshot; secrets excluded; media deduplicated by hash                         | T `neon-backup.test.mjs`                                 | Local pass |
-| Backup/restore | Restore matches source table by table and public snapshot; MFA reset                          | T `neon-backup.test.mjs`                                 | Local pass |
-| Backup/restore | Health alerts for stalled backups and publication                                             | T `neon-backup.test.mjs`                                 | Local pass |
-| Backup/restore | First hosted backup and owner restore drill                                                   | —                                                        | **Hosted** |
-| Security       | Review of the Neon work (below); `bun audit` clean                                            | R; S                                                     | Local pass |
+| Area           | Requirement                                                                                   | Evidence                                                          | Status      |
+| -------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------- |
+| Visitor        | All pages build, prerender and verify; no private origins in the package                      | S `publish.mjs` dry run (12 pages), `verify-visitor.mjs`          | Local pass  |
+| Visitor        | Only GET/HEAD; allowlisted paths; admin, OAuth and internal report paths return 404           | T `visitor-worker.test.mjs`; R                                    | Local pass  |
+| Visitor        | Security headers and CSP without inline scripts; pages refuse framing                         | T `public-pages`, `security`; B (framing refused)                 | Local pass  |
+| Visitor        | Reports and event finance summaries render from Neon-format reports                           | S `test-visitor-finance.mjs` (18 pages)                           | Local pass  |
+| Visitor        | Same result on the hosted Worker                                                              | S 10 pages return 200; first Neon publish left the text unchanged | Hosted pass |
+| Visitor        | Same result on a custom domain                                                                | — (none configured)                                               | **Hosted**  |
+| Accessibility  | `lang`, title, one `h1`, `main`, no heading skips, image alt, named links and fields          | B, 13 pages at 375 and 1280 px                                    | Local pass  |
+| Accessibility  | No horizontal scroll on a phone                                                               | B, 375 px                                                         | Local pass  |
+| Accessibility  | Tap targets: 44 px for standalone controls; nothing under the 24 px WCAG 2.2 AA minimum       | B; fixed two targets                                              | Local pass  |
+| Accessibility  | Skip link, visible focus, reduced motion                                                      | R `PublicPage.tsx`, `public.css`; T `chapter-motion`              | Local pass  |
+| Accessibility  | Real phone (iOS Safari and Android Chrome) and screen reader pass                             | —                                                                 | **Hosted**  |
+| Admin          | Google-only sign-in; every other Better Auth route unreachable                                | T `staff-auth.test.mjs`; R                                        | Local pass  |
+| Admin          | Mandatory authenticator; reuse refused; a Google-only session cannot remove a verified factor | T `staff-auth`, `test:neon`; R                                    | Local pass  |
+| Admin          | 8 h absolute and 30 min idle sessions; staff bound to Google subject                          | T `test:neon`; R                                                  | Local pass  |
+| Admin          | Exact `Origin` plus CSRF token on every POST                                                  | T `staff-auth`, `content-api`, `finance-api`                      | Local pass  |
+| Admin          | Owner-only actions refused for other roles; owner cannot reset their own MFA                  | T `test:neon` (243), `staff-auth`                                 | Local pass  |
+| Admin          | Signed-out screen: labelled, no phone overflow                                                | B (signed-in screens need Google sign-in)                         | Local pass  |
+| Admin          | First owner sign-in and enrolment on the live admin; break-glass                              | S live audit; break-glass on a rehearsal branch                   | Hosted pass |
+| Admin          | Signed-in screens on a phone                                                                  | Owner check, 2026-12-22                                           | Hosted pass |
+| Content/media  | Upload type, size and hourly limits; 900 MB ceiling; private KV keys from the server          | T `content-api.test.mjs`; R                                       | Local pass  |
+| Content/media  | Cloudflare Images conversion and KV bindings                                                  | S new photo uploaded, approved and published live                 | Hosted pass |
+| Finance        | Independent review of entries, budgets, reconciliations and reports                           | T `finance-api`, `test:neon`                                      | Local pass  |
+| Finance        | A term closes only on a reviewed reconciliation that matches the ledger                       | T `finance-api`                                                   | Local pass  |
+| Finance        | Visitors see approved, published reports with verified entries only; no receipts or accounts  | T `finance-api`, `test:neon`, `publisher`                         | Local pass  |
+| Finance        | Reports name events by their live publication                                                 | T `finance-api` (new)                                             | Local pass  |
+| Publication    | Jobs, retry on failure, reports stay pending until a build succeeds                           | T `publisher.test.mjs`                                            | Local pass  |
+| Publication    | Publish run downloads KV media and deploys the visitor Worker                                 | S run 51007424383 (manual); all 9 photos load                     | Hosted pass |
+| Backup/restore | One consistent snapshot; secrets excluded; media deduplicated by hash                         | T `neon-backup.test.mjs`                                          | Local pass  |
+| Backup/restore | Restore matches source table by table and public snapshot; MFA reset                          | T `neon-backup.test.mjs`                                          | Local pass  |
+| Backup/restore | Health alerts for stalled backups and publication                                             | T `neon-backup.test.mjs`                                          | Local pass  |
+| Backup/restore | First hosted backup and restore drill                                                         | S run 51004877506; see Phase 8                                    | Hosted pass |
+| Security       | Review of the Neon work (below); `bun audit` clean                                            | R; S                                                              | Local pass  |
 
 The chain from admin to visitor is covered link by link rather than by one test: the admin API writes
 on PostgreSQL and its snapshot is parsed by the visitor reader (`finance-api`), the publisher collects
