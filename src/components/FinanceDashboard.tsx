@@ -1,16 +1,18 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, TriangleAlert } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock, TriangleAlert } from "lucide-react";
 import { events, photos, type FinanceReport } from "@/data/content";
 import {
   balanceTimeline,
   budgetVariance,
+  closingLabel,
   entryGroups,
   entryKinds,
   eventFinanceSummary,
   formatDate,
   formatMoney,
   projectFunds,
+  reportEnd,
 } from "@/lib/finance";
 
 type Line = FinanceReport["income"][number];
@@ -40,7 +42,8 @@ export function FinanceDashboard({ report }: { report: FinanceReport }) {
             ]}
           />
           <p className="fund-left">
-            Left at the end of the term <strong>{formatMoney(closing)}</strong>
+            {`${closingLabel(report)} `}
+            <strong>{formatMoney(closing)}</strong>
           </p>
         </div>
         <BalanceChart report={report} key={report.slug} />
@@ -77,6 +80,7 @@ export function FinanceDashboard({ report }: { report: FinanceReport }) {
                 label={project.title}
                 amount={cost}
                 budget={project.approved_budget_centavos}
+                open={!!report.as_of}
                 lines={[...costLines, ...raisedLines]}
               />
             );
@@ -95,6 +99,18 @@ export function FinanceDashboard({ report }: { report: FinanceReport }) {
   );
 }
 
+export function ProgressNote({ report }: { report: FinanceReport }) {
+  if (!report.as_of) return null;
+  return (
+    <p className="fund-progress">
+      <Clock aria-hidden="true" />
+      <span>
+        <strong>Term in progress, as of {formatDate(report.as_of)}.</strong> Only checked entries
+        are included.
+      </span>
+    </p>
+  );
+}
 // Amounts written as a sum, so each figure explains the next.
 export function Sum({ rows }: { rows: { label: string; amount: number; sign?: string }[] }) {
   return (
@@ -119,11 +135,22 @@ export function Meter({ part, whole, over }: { part: number; whole: number; over
     </span>
   );
 }
-export function BudgetNote({ budget, spent }: { budget: number | null; spent: number }) {
+export function BudgetNote({
+  budget,
+  spent,
+  open,
+}: {
+  budget: number | null;
+  spent: number;
+  open?: boolean | undefined;
+}) {
   const { over } = budgetVariance(budget, spent);
   if (over === null) return <span className="fund-note">No budget set</span>;
   if (over === 0) return <span className="fund-note">Exactly on budget</span>;
-  if (over < 0) return <span className="fund-note">{formatMoney(-over)} under budget</span>;
+  if (over < 0)
+    return (
+      <span className="fund-note">{`${formatMoney(-over)} ${open ? "left in the budget" : "under budget"}`}</span>
+    );
   return (
     <span className="fund-note over-budget">
       <TriangleAlert aria-hidden="true" /> {formatMoney(over)} over budget
@@ -154,7 +181,7 @@ function EventFundCard({
           <b>{formatMoney(spent)}</b> spent{budget !== null && ` of ${formatMoney(budget)} budget`}
         </span>
         {budget !== null && <Meter part={spent} whole={budget} over={spent > budget} />}
-        <BudgetNote budget={budget} spent={spent} />
+        <BudgetNote budget={budget} spent={spent} open={!!report.as_of} />
       </span>
     </Link>
   );
@@ -180,12 +207,14 @@ function FundRow({
   lines,
   whole,
   budget,
+  open,
 }: {
   label: string;
   amount: number;
   lines: Line[];
   whole?: number;
   budget?: number | null;
+  open?: boolean | undefined;
 }) {
   return (
     <details className="fund-row">
@@ -203,7 +232,7 @@ function FundRow({
         {budget !== undefined && (
           <span className="fund-row-budget">
             {budget !== null && <span className="fund-note">of {formatMoney(budget)} budget</span>}
-            <BudgetNote budget={budget} spent={amount} />
+            <BudgetNote budget={budget} spent={amount} open={open} />
           </span>
         )}
       </summary>
@@ -288,7 +317,7 @@ function BalanceChart({ report }: { report: FinanceReport }) {
   if (!points.length) return null;
   const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   const start = day(report.term.starts_on);
-  const span = Math.max(day(report.term.ends_on) - start, 1);
+  const span = Math.max(day(reportEnd(report)) - start, 1);
   const balances = [report.totals.opening, ...points.map((p) => p.balance)];
   const low = Math.min(0, ...balances);
   const high = Math.max(...balances, low + 100);

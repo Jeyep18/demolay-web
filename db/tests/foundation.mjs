@@ -31,8 +31,8 @@ export async function runFoundationTests(db, assert) {
   eq((await applyMigrations(db)).length, 0, "re-running applies nothing");
   eq(
     (await one("select count(*)::int as n from ops.schema_migration")).n,
-    13,
-    "thirteen migrations recorded",
+    14,
+    "fourteen migrations recorded",
   );
   const first = "where name = '0001_schemas_roles.sql'";
   const original = (await one(`select sha256 from ops.schema_migration ${first}`)).sha256;

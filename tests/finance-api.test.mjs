@@ -7,6 +7,7 @@ import { makeSignature } from "better-auth/crypto";
 import { createTestDatabase } from "../db/tests/pg-setup.mjs";
 import { financeRoutes, receiptType } from "../src/server/finance-api.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
+import { manilaDate } from "../src/lib/chapter-events.ts";
 import { handleStaffApi } from "../src/server/staff-auth.ts";
 
 const serverUrl = process.env.NEON_TEST_DATABASE_URL;
@@ -453,6 +454,126 @@ test("finance ledger on real PostgreSQL", { skip: !serverUrl }, async () => {
     ["withdrawn", true],
   );
 });
+
+test(
+  "an open term is reported as progress until its final report",
+  { skip: !serverUrl },
+  async () => {
+    const sql = (text, params) => setup.owner.query(text, params);
+    const api = (path) => `/api/admin/finance/${path}`;
+    const term = await ok("owner", api("term"), {
+      label: "2026 Second Term",
+      startsOn: "2026-07-01",
+    });
+    const entry = async (amountCentavos, entryDate, verify = true) => {
+      const row = await ok("treasurer", api("entry"), {
+        idempotencyKey: crypto.randomUUID(),
+        kind: "dues",
+        entryDate,
+        amountCentavos,
+        description: `Dues of ${amountCentavos}`,
+      });
+      if (verify)
+        await ok("reviewer", api("entry/review"), { entryId: row.id, decision: "verified" });
+      return row;
+    };
+    const prepare = (reason) => ok("treasurer", api("report"), { termId: term.id, reason });
+    const approve = (id, who = "reviewer") => send(who, api("report/approve"), { reportId: id });
+    const publish = async (id) => {
+      assert.equal((await approve(id)).status, 200);
+      await sql("select ops.record_report_publication($1, 'published', 'job')", [id]);
+    };
+    const live = async () => {
+      const { snapshot } = (await sql("select pub.public_snapshot() as snapshot")).rows[0];
+      return readPublicSnapshot(snapshotSchema.parse(snapshot)).reports.find(
+        (r) => r.slug === "2026-second-term",
+      );
+    };
+
+    // Only verified entries count, and the report carries today's Manila date.
+    await entry(1_000, "2026-07-02");
+    const unchecked = await entry(7_000, "2026-07-03", false);
+    assert.equal((await send("reviewer", api("report"), { termId: term.id })).status, 403);
+    const first = await prepare();
+    assert.equal((await approve(first.id, "treasurer")).status, 403, "independent approval");
+    assert.equal(await live(), undefined, "not public before approval");
+    await publish(first.id);
+    const shown = await live();
+    assert.deepEqual(
+      [shown.as_of, shown.term.ends_on, shown.income.length, shown.totals.income],
+      [manilaDate(), null, 1, 1_000],
+    );
+
+    // Updates need no typed reason and replace the earlier one.
+    await ok("reviewer", api("entry/review"), { entryId: unchecked.id, decision: "verified" });
+    assert.equal((await live()).totals.income, 1_000, "a report stays frozen");
+    const second = await prepare();
+    await publish(second.id);
+    assert.equal((await live()).totals.income, 8_000);
+
+    // Withdrawing never brings an older progress report back.
+    const withdraw = (reportId) =>
+      ok("owner", api("report/withdraw"), { reportId, reason: "Figures under review" });
+    await withdraw(second.id);
+    assert.equal(await live(), undefined);
+    const third = await prepare();
+    await publish(third.id);
+    assert.equal((await live()).totals.income, 8_000, "a new report returns the term");
+
+    // A verified entry dated in the future blocks the report.
+    await sql("begin");
+    const future = await sql(
+      `insert into fin.entry(term_id, account_id, entry_date, direction, kind, amount_centavos,
+         description, idempotency_key, created_by) select $1, a.id, '2999-01-01', 'in', 'dues', 1, 'Future',
+         'future-entry-key-0001', s.id from fin.account a, app.staff s
+         where a.active and s.email = 'treasurer@example.test' returning id`,
+      [term.id],
+    );
+    await sql(
+      `insert into fin.entry_review(entry_id, decision, reviewer_id)
+         select $1, 'verified', id from app.staff where email = 'reviewer@example.test'`,
+      [future.rows[0].id],
+    );
+    await assert.rejects(
+      sql("select fin.prepare_report($1, $2, null)", [tokens.treasurer, term.id]),
+      /dated after this report/,
+    );
+    await sql("rollback");
+
+    // Closing blocks a waiting progress report; the live one stays until the final report.
+    const waiting = await prepare();
+    const reconciliation = await ok("treasurer", api("reconciliation"), {
+      termId: term.id,
+      asOf: "2026-12-31",
+      statementCentavos: 508_000,
+    });
+    await ok("reviewer", api("reconciliation/review"), { id: reconciliation.id });
+    await ok("owner", api("term/close"), { termId: term.id, endsOn: "2026-12-31" });
+    assert.equal((await approve(waiting.id)).status, 400);
+    assert.ok((await live()).as_of, "still shown as progress");
+    const final = await prepare();
+    await publish(final.id);
+    const finished = await live();
+    assert.deepEqual([finished.as_of, finished.term.ends_on], [undefined, "2026-12-31"]);
+    assert.equal(
+      (await send("treasurer", api("report"), { termId: term.id })).status,
+      400,
+      "a correction of the final report needs a reason",
+    );
+    await withdraw(final.id);
+    assert.equal(await live(), undefined, "no progress report returns for a closed term");
+    const reasons = (await ok("reviewer", "/api/admin/finance")).reports.map(
+      (r) => r.correction_reason,
+    );
+    assert.deepEqual(reasons, [
+      "Final report",
+      "Progress update",
+      "Progress update",
+      "Progress update",
+      null,
+    ]);
+  },
+);
 
 test("receipt uploads fail closed without storage", { skip: !serverUrl }, async () => {
   const response = await send(

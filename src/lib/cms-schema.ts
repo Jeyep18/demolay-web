@@ -124,7 +124,9 @@ const line = z
   .strict();
 export const reportPayloadSchema = z
   .object({
-    term: z.object({ label: required(100), starts_on: day, ends_on: day }).strict(),
+    term: z.object({ label: required(100), starts_on: day, ends_on: day.nullable() }).strict(),
+    // Set only while the term is open: the date a progress report was prepared.
+    as_of: day.optional(),
     totals: z.object({ opening: money, income: money, expenses: money, closing: money }).strict(),
     projects: z
       .array(
@@ -155,6 +157,10 @@ export const reportPayloadSchema = z
   .refine(
     (r) => r.totals.closing === r.totals.opening + r.totals.income - r.totals.expenses,
     "Report totals do not reconcile.",
+  )
+  .refine(
+    (r) => (r.term.ends_on === null) === (r.as_of !== undefined),
+    "Only a term in progress has no end date.",
   );
 export const financeReportSchema = z
   .object({

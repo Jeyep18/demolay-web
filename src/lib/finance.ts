@@ -14,8 +14,12 @@ export const formatDate = (iso: string) =>
     year: "numeric",
     timeZone: "Asia/Manila",
   }).format(new Date(`${iso}T00:00:00+08:00`));
+// The last day a report covers: its "as of" date while the term is open, otherwise the end of the term.
+export const reportEnd = (report: FinanceReport) => report.as_of ?? report.term.ends_on!;
 export const periodLabel = (report: FinanceReport) =>
-  `${formatDate(report.term.starts_on)} – ${formatDate(report.term.ends_on)}`;
+  `${formatDate(report.term.starts_on)} – ${formatDate(reportEnd(report))}`;
+export const closingLabel = (report: FinanceReport) =>
+  report.as_of ? `Left as of ${formatDate(report.as_of)}` : "Left at the end of the term";
 export const entryKinds: Record<string, string> = {
   sponsor: "Sponsorship",
   fundraising: "Fundraising",
@@ -135,7 +139,7 @@ export function eventFinanceSummary(slug: string, reports: readonly FinanceRepor
 }
 // The published report whose term contains the date, if any.
 export const reportForDate = (iso: string, reports: readonly FinanceReport[]) =>
-  reports.find((r) => r.term.starts_on <= iso && iso <= r.term.ends_on);
+  reports.find((r) => r.term.starts_on <= iso && iso <= reportEnd(r));
 export function eventStatus(
   event: { state: "planned" | "completed"; iso: string },
   today = manilaDate(),
