@@ -322,10 +322,19 @@ test("staff sign-in, MFA and the SQL gate on real PostgreSQL", { skip: !serverUr
     `update app.session_assurance set last_seen_at = now() - interval '31 minutes' where session_id = ${sid}`,
     [raw],
   );
-  assert.equal((await owner.send("/api/admin/session")).status, 403, "idle timeout");
+  assert.equal((await owner.send("/api/admin/session")).status, 401, "idle timeout");
+  assert.equal((await owner.send("/api/admin/staff")).status, 401, "on every route");
   await sql(`update app.session_assurance set last_seen_at = now() where session_id = ${sid}`, [
     raw,
   ]);
+  const age = (change) =>
+    sql(
+      `update auth.session set "createdAt" = "createdAt" ${change} interval '9 hours' where token = split_part($1, '.', 1)`,
+      [raw],
+    );
+  await age("-");
+  assert.equal((await owner.send("/api/admin/session")).status, 401, "eight-hour limit");
+  await age("+");
 
   // A tampered cookie is rejected before the database is asked.
   const tampered = browser();

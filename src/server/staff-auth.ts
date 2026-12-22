@@ -42,8 +42,19 @@ const SESSION_SECONDS = 8 * 60 * 60;
 const neonPool: PoolFactory = (connectionString) => new Pool({ connectionString });
 const encoder = new TextEncoder();
 
+// Raised only by app.authenticate (0003): the session itself is unusable, so the answer is a new sign-in.
+const endedSession = new Set([
+  "Staff authentication required",
+  "Session expired or revoked",
+  "Active staff membership required",
+  "Sign-in was not completed",
+  "Session idle timeout",
+]);
+
 function dbError(error: unknown): never {
-  const code = (error as { code?: string }).code;
+  const { code, message } = error as { code?: string; message?: string };
+  if (code === "42501" && endedSession.has(message ?? ""))
+    throw new HttpError(401, "Your session has ended. Sign in again.");
   if (code === "42501")
     throw new HttpError(403, "Access denied. Sign in again or verify your authenticator.");
   if (code === "P0001") throw new HttpError(429, "Too many attempts. Wait a minute and try again.");
