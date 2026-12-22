@@ -1,14 +1,14 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { Mail } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 import { PublicPage, StoryHero, PageIntro } from "@/components/PublicPage";
 import { EventMetadata, StorySections } from "@/components/ContentStory";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { InstallationHighlight } from "@/components/InstallationHighlight";
-import { chapterContact, events, photos } from "@/data/content";
+import { chapterContact, events, photos, reports } from "@/data/content";
 import { useChapterDate } from "@/hooks/use-chapter-date";
 import { eventHeaderSummary, installationEventSlug, manilaDate } from "@/lib/chapter-events";
-import { eventStatus, formatDate } from "@/lib/finance";
+import { eventFinanceSummary, eventStatus, formatDate, formatMoney } from "@/lib/finance";
 import { publicPageHead } from "@/lib/visitor-site";
 export const Route = createFileRoute("/events/$slug")({
   loader: ({ params }) => {
@@ -50,6 +50,7 @@ function EventDetail() {
     desktop.addEventListener("change", update);
     return () => desktop.removeEventListener("change", update);
   }, [event.slug]);
+  const finances = eventFinanceSummary(event.slug, reports);
   const eventPhotos = event.photoIndices.map((index) => photos[index]!);
   const heroPhoto = eventPhotos[0];
   const headerSummary = eventHeaderSummary(event);
@@ -75,6 +76,17 @@ function EventDetail() {
         host={event.host}
         lead={event.lead}
       />
+      {finances && (
+        <div className="public-section event-finances">
+          <Link
+            className="chapter-text-link"
+            to="/transparency/$slug"
+            params={{ slug: event.slug }}
+          >
+            Spent {formatMoney(finances.spent)}. See the finances <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
+      )}
       {showFullSummary && (
         <section className="public-section event-summary prose" aria-labelledby="event-overview">
           <h2 id="event-overview">Event overview</h2>

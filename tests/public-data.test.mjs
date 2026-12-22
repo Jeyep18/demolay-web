@@ -11,10 +11,13 @@ import {
   reportAsOf,
 } from "../src/data/public-content.ts";
 import {
+  balanceTimeline,
   budgetVariance,
+  entryGroups,
   eventStatus,
   formatDate,
   formatMoney,
+  projectFunds,
   termSummary,
   eventFinanceSummary,
 } from "../src/lib/finance.ts";
@@ -146,6 +149,52 @@ test("cash reconciles and carryovers are not counted as income", () => {
   });
   assert.equal(reports[2].totals.income, 1100000);
   assert.equal(termSummary(reports[2]).spent, 310000);
+});
+test("the balance chart ends at the closing balance and groups add up to the totals", () => {
+  for (const report of reports) {
+    const days = balanceTimeline(report);
+    assert.equal(days.at(-1).balance, report.totals.closing);
+    assert.equal(
+      days.flatMap((d) => d.entries).length,
+      report.income.length + report.expenses.length,
+    );
+    assert.deepEqual(
+      days.map((d) => d.date),
+      [...new Set(days.map((d) => d.date))].sort(),
+    );
+    const groups = entryGroups(report.expenses, (line) => line.category);
+    assert.equal(
+      groups.reduce((sum, g) => sum + g.amount, 0),
+      report.totals.expenses,
+    );
+    assert.ok(groups.every((g, i) => i === 0 || groups[i - 1].amount >= g.amount));
+  }
+});
+test("money an event raises never reduces what it spent, and refunds do", () => {
+  const line = (kind, amount_centavos) => ({
+    ...reports[0].expenses[0],
+    kind,
+    amount_centavos,
+    project_id: "p",
+  });
+  const project = {
+    ...reports[0].projects[0],
+    id: "p",
+    net_spent_centavos: 1000 - 100 - 1500 + 200,
+  };
+  const report = {
+    ...reports[0],
+    projects: [project],
+    expenses: [line("expense", 1000), line("reversal", 200)],
+    income: [line("refund", 100), line("fundraising", 1500)],
+  };
+  const funds = projectFunds(report, project);
+  assert.equal(funds.cost, 900);
+  assert.equal(funds.raised, 1300);
+  const total = (lines) => lines.reduce((sum, l) => sum + l.amount_centavos, 0);
+  assert.equal(total(funds.costLines), funds.cost);
+  assert.equal(total(funds.raisedLines), funds.raised);
+  assert.equal(eventFinanceSummary(project.event.slug, [report]).spent, 900);
 });
 test("overspending, zero allocations and absent budgets remain distinct", () => {
   const workshop = reports.flatMap((r) => r.projects).find((p) => p.id === "leadership-workshop");
