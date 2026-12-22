@@ -71,15 +71,22 @@ bootstrap, as in the restore drill), wrangler signed in with write access to the
 `node scripts/neon-import.mjs --r2-bucket <bucket>` restores the newest Supabase backup into the drill
 container, imports it and reports "Import verified" with the checksum and counts.
 
+## Database logins
+
+The importer needs an empty database and runs the migrations itself, and the migrations create the group
+roles. So create the logins (`app_auth`, `app_admin`, `app_publisher`, `app_backup`) after each import,
+never before it. This replaces the order in the Phase 2, 7 and 8 checklists. Skip the Phase 2 step that
+seeds the first owner: the import brings the staff list.
+
 ## Rehearsal (10b, needs authorization)
 
-1. Prerequisites: Phase 7 and Phase 8 hosted setup done; R2 billing decision made; sign-in CPU decision
-   made.
+1. Prerequisites: an empty Neon project, R2 enabled with both buckets, the R2 tokens and the Google
+   client. The R2 billing and sign-in CPU decisions are made (see Phase 9).
 2. Run the Supabase backup workflow, then import into a new disposable Neon branch and a rehearsal R2
    bucket.
 3. Repeat into a second new branch. Both checksums must match.
-4. Point a preview admin Worker at the rehearsal branch; the owner signs in, enrols and checks content,
-   media previews and reports.
+4. Create the logins on the rehearsal branch and point a preview admin Worker at it; the owner signs in,
+   enrols and checks content, media previews and reports.
 5. Delete the rehearsal branches and bucket (owner, destructive).
 
 ## Cutover (10b, needs authorization)
@@ -87,6 +94,8 @@ container, imports it and reports "Import verified" with the checksum and counts
 1. Announce the pause. In the Supabase admin, set every editor inactive, so only the owner can sign in.
 2. Run the Supabase backup workflow and confirm it succeeded.
 3. Import into the production Neon branch and the production R2 bucket. Record the checksum.
+   Create the four logins, then store `NEON_PUBLISHER_URL`, `BACKUP_NEON_URL`, `DATABASE_URL_AUTH` and
+   `DATABASE_URL_ADMIN`.
 4. Set `CMS_MODE=neon` (GitHub variable) and `ADMIN_BACKEND=neon` (admin Worker variable); the publish
    workflow then uses `PUBLISH_SOURCE=neon`. Deploy the admin Worker.
 5. The owner signs in, enrols an authenticator, adds the second owner and assigns treasurer and

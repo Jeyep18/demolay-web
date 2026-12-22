@@ -8,7 +8,7 @@ This guide describes the current admin interface. The website is still in protec
 
 ## Quick start
 
-1. Open [Chapter administration](https://naga-demolay-web.naga-demolay-120-b0d24c.workers.dev/admin).
+1. Open [Chapter administration](https://naga-demolay-web.jeyep.workers.dev/admin).
 2. Choose **Continue with Google**, using the exact email invited by the owner.
 3. Set up your own authenticator if prompted, then enter its current six-digit code and choose **Verify code**.
 4. Open the section you need from the sidebar. On a phone, use **Open navigation**.

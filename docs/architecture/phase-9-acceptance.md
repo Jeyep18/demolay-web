@@ -7,7 +7,8 @@ cutover. Read [phase-8-recovery.md](phase-8-recovery.md) first.
 ## Decisions
 
 - The report payload names a linked event by its live publication (recommended fix, approved with the plan; migration 0012).
-- The sign-in CPU overage on Workers Free is not yet decided; it stays open until cutover (see Limits).
+- The sign-in CPU overage on Workers Free is accepted (2026-12-22): stay on Free and monitor sign-in errors (see Limits).
+- R2 will use a payment method and a billing alert, and stay under the free 10 GB (2026-12-22).
 
 ## What changed
 
@@ -45,7 +46,7 @@ Evidence: **T** automated test, **S** script, **B** browser review (this phase),
 | Admin          | Signed-out screen: labelled, no phone overflow                                                | B (signed-in screens need Google sign-in)                | Local pass |
 | Admin          | Signed-in screens on a phone; first owner enrolment; break-glass                              | —                                                        | **Hosted** |
 | Content/media  | Upload type, size and hourly limits; 8 GB ceiling; private R2 keys from the server            | T `content-api.test.mjs`; R                              | Local pass |
-| Content/media  | Cloudflare Images conversion and R2 bindings                                                  | — (needs R2 billing decision)                            | **Hosted** |
+| Content/media  | Cloudflare Images conversion and R2 bindings                                                  | — (needs R2 enabled)                                     | **Hosted** |
 | Finance        | Independent review of entries, budgets, reconciliations and reports                           | T `finance-api`, `test:neon`                             | Local pass |
 | Finance        | A term closes only on a reviewed reconciliation that matches the ledger                       | T `finance-api`                                          | Local pass |
 | Finance        | Visitors see approved, published reports with verified entries only; no receipts or accounts  | T `finance-api`, `test:neon`, `publisher`                | Local pass |
@@ -74,7 +75,7 @@ restore reproduces the same public snapshot (`neon-backup`).
 | CPU, 10 ms per request (Free)      | Hosted (Phase 3): sign-in callback 61–73 ms, enrol 51 ms, verify 9–21 ms, other calls 3–7 ms; visitor serves static files | **Over on sign-in**    |
 | GitHub Actions minutes             | Public repository: free on standard runners                                                                               | No limit               |
 | Neon Free (0.5 GB, compute hours)  | Chapter data is far below; one daily publish and backup run                                                               | Ample (confirm hosted) |
-| R2 (10 GB free, then billed)       | 8 GB media ceiling set in Phase 4                                                                                         | Billing decision open  |
+| R2 (10 GB free, then billed)       | 8 GB media ceiling set in Phase 4                                                                                         | Free tier, with alert  |
 
 ## Security review
 
@@ -95,8 +96,8 @@ Below the bar: authenticator guessing is limited to 5 tries a minute per staff m
 ## Limits
 
 - **Sign-in CPU.** The sign-in callback and enrolment exceed the Workers Free 10 ms CPU limit. The
-  hosted test completed normally, but Cloudflare may stop such requests. Options at cutover: accept and
-  monitor sign-in errors, or move to Workers Paid. Owner decision.
+  hosted test completed normally, but Cloudflare may stop such requests. The owner accepted this and
+  monitors sign-in errors; Workers Paid is the fallback.
 - **Video size.** A replacement video over 25 MiB would fail the deployment; keep it compressed or host
   it elsewhere.
 - **Admin buttons** use the shared 36 px button height, which meets WCAG 2.2 AA (24 px) but not the
