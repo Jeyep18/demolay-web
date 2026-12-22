@@ -1,4 +1,3 @@
-// Types for the admin Worker, which shares these checks until the Supabase function is removed.
 export const MAX_FILE_BYTES: number;
 export const MAX_BODY_BYTES: number;
 export class ImageRequestError extends Error {

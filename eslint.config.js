@@ -7,15 +7,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: [
-      "dist",
-      ".output",
-      ".vinxi",
-      ".wrangler",
-      ".tanstack",
-      "supabase/functions/cms-admin/generated.mjs",
-      "supabase/functions/cms-upload/generated.mjs",
-    ],
+    ignores: ["dist", ".output", ".vinxi", ".wrangler", ".tanstack"],
   },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

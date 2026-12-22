@@ -31,31 +31,21 @@ jobs:
           persist-credentials: false
       - name: Install locked dependencies
         run: npx --yes bun@1.4.3 install --frozen-lockfile
-      - name: Prepare pinned image decoder for verification
-        run: |
-          mkdir "$RUNNER_TEMP/chapter-magick"
-          npm pack @imagemagick/magick-wasm@0.0.44 --ignore-scripts --pack-destination "$RUNNER_TEMP/chapter-magick"
-          tar -xzf "$RUNNER_TEMP/chapter-magick/imagemagick-magick-wasm-0.0.44.tgz" -C "$RUNNER_TEMP/chapter-magick"
       - name: Verify types, database and dependencies
         run: |
           npx --yes bun@1.4.3 audit
           npx --yes --package=node@24.14.0 npm run lint
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
-          npx --yes --package=node@24.14.0 node scripts/test-database.mjs
           npx --yes --package=node@24.14.0 node scripts/test-neon-schema.mjs
           npx --yes --package=node@24.14.0 node scripts/test-neon-postgres.mjs
-          npx --yes --package=node@24.14.0 npm run build:admin-edge
       - name: Build production artifacts and verify the isolated visitor package
         env:
           PUBLISH_SOURCE: static
-          WEBSITE_PUBLISH_TARGET: visitor
           PUBLISH_DRY_RUN: "true"
         run: npx --yes --package=node@24.14.0 node scripts/publish.mjs
       - name: Verify synthetic financial reports in an isolated build
         run: npx --yes --package=node@24.14.0 node scripts/test-visitor-finance.mjs
       - name: Verify public pages and security boundaries
-        env:
-          IMAGE_MAGICK_TEST_DIR: ${{ runner.temp }}/chapter-magick/package
         run: |
           npx --yes --package=node@24.14.0 node node_modules/wrangler/bin/wrangler.js dev --config wrangler.jsonc --port 5173 --var STAGING_REQUIRE_STAFF:false --var APP_ORIGIN:http://127.0.0.1:5173 > /tmp/chapter-preview.log 2>&1 &
           preview_pid=$!

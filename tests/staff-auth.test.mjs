@@ -352,10 +352,9 @@ test("staff sign-in, MFA and the SQL gate on real PostgreSQL", { skip: !serverUr
   );
 });
 
-test("ADMIN_BACKEND=neon routes the admin Worker API to staff authentication", async () => {
+test("the admin Worker routes its API to staff authentication", async () => {
   const { default: worker } = await import("../src/worker.ts");
   const response = await worker.fetch(new Request(`${origin}/api/admin/session`), {
-    ADMIN_BACKEND: "neon",
     ASSETS: { fetch: async () => new Response("unused") },
   });
   assert.equal(response.status, 503);

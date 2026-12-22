@@ -1,10 +1,8 @@
-// Converts the Supabase public snapshot to the Neon format (Phase 6). The visitor reads only the Neon
-// format; this keeps today's Supabase snapshot working until cutover, and the Phase 10 import uses the
-// same conversion for imported historical reports.
-import { z } from "zod";
-import { financePayloadSchema } from "./cms-schema.ts";
+// Converts the sample fixtures (src/data/public-content.ts) from their half-year term format to the
+// published snapshot format, as the Supabase import did. Tests only.
+import type { Expense, Income, Project, Term } from "../src/data/public-content.ts";
 
-type LegacyReport = z.infer<typeof financePayloadSchema>;
+type LegacyReport = { term: Term; projects: Project[]; income: Income[]; expenses: Expense[] };
 type Record_ = { id: string; kind: string; slug: string; title: string; payload: unknown };
 
 // Owner decision: Term A runs 1 January–30 June and Term B 1 July–31 December.
@@ -21,7 +19,7 @@ export function upgradeContent<T extends Record_>(record: T): T {
 }
 
 export function convertLegacyReport(input: unknown, content: readonly Record_[]) {
-  const report: LegacyReport = financePayloadSchema.parse(input);
+  const report: LegacyReport = input as LegacyReport;
   const { term } = report;
   const label = legacyTermLabel(term.id);
   const income = report.income.reduce((sum, line) => sum + line.amount, 0);
@@ -79,7 +77,7 @@ export function convertLegacyReport(input: unknown, content: readonly Record_[])
   };
 }
 
-// Converts only what is still in the Supabase format, so a mixed or already converted snapshot passes.
+// Converts only what is still in the old format, so a mixed or already converted snapshot passes.
 export function upgradeSnapshot(input: unknown): unknown {
   const snapshot = input as { content?: Record_[]; finance?: unknown[] };
   if (!snapshot || !Array.isArray(snapshot.content) || !Array.isArray(snapshot.finance))

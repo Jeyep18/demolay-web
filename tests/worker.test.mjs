@@ -6,10 +6,13 @@ test("staging denies anonymous pages and media while keeping the sign-in shell u
   let assets = 0;
   const env = {
     STAGING_REQUIRE_STAFF: "true",
-    SUPABASE_URL: "https://example.supabase.co",
-    SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-    SESSION_SECRET: "x".repeat(48),
     APP_ORIGIN: "http://127.0.0.1:8787",
+    BETTER_AUTH_SECRET: "x".repeat(48),
+    GOOGLE_CLIENT_ID: "test-client",
+    GOOGLE_CLIENT_SECRET: "test-secret",
+    // Nothing listens here: a signed-out visitor is refused before any database call.
+    DATABASE_URL_AUTH: "postgres://nobody:none@127.0.0.1:9/none",
+    DATABASE_URL_ADMIN: "postgres://nobody:none@127.0.0.1:9/none",
     ASSETS: {
       fetch: async () => {
         assets++;

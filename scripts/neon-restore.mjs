@@ -5,10 +5,18 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import pg from "pg";
 import { applyMigrations } from "../db/migrate.mjs";
-import { driveClient, isMain, main, open, required, sha, verifyIndex } from "./backup-lib.mjs";
+import {
+  driveClient,
+  isMain,
+  main,
+  open,
+  required,
+  safePath,
+  sha,
+  verifyIndex,
+} from "./backup-lib.mjs";
 import { kvMedia } from "./media-store.mjs";
 import { exportData } from "./neon-backup.mjs";
-import { safePath } from "./restore.mjs";
 
 export async function recoverNeon(drive, indexId, privateKey, indexKey) {
   const index = verifyIndex(await drive.get(indexId), indexKey);

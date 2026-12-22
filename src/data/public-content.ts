@@ -69,7 +69,7 @@ export type EventItem = {
   photoIndices: number[];
   sections: StorySection[];
 };
-// Sample fixtures in the Supabase (legacy) format, used by tests through src/lib/legacy.ts.
+// Sample fixtures in the older half-year term format, used by tests through tests/legacy-fixtures.ts.
 export const events: (EventItem & { termId: string })[] = [
   {
     slug: "community-care-day",

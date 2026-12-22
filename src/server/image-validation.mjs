@@ -1,7 +1,6 @@
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_BODY_BYTES = MAX_FILE_BYTES + 16 * 1024;
 export const MAX_PIXELS = 20_000_000;
-export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class ImageRequestError extends Error {
   constructor(message, status = 400) {
@@ -153,35 +152,4 @@ export function uploadFields(form) {
   if (!file.size || file.size > MAX_FILE_BYTES)
     throw new ImageRequestError("Image files must be at most 5 MiB.");
   return { file, alt, caption };
-}
-
-export async function boundedBody(request, maximum = MAX_BODY_BYTES) {
-  const length = request.headers.get("content-length");
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maximum))
-    throw new ImageRequestError("Request is too large.", 413);
-  if (!request.body) throw new ImageRequestError("Request body is required.");
-  const reader = request.body.getReader(),
-    chunks = [];
-  let bytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > maximum) {
-        await reader.cancel();
-        throw new ImageRequestError("Request is too large.", 413);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const result = new Uint8Array(bytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return result;
 }

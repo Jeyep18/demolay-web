@@ -10,11 +10,7 @@ import {
   constants,
   timingSafeEqual,
 } from "node:crypto";
-import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
-import { tmpdir } from "node:os";
 
 export const LIMIT = 64 * 1024 * 1024;
 export const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -196,171 +192,44 @@ export async function driveClient(env, request = fetch) {
     },
   };
 }
-export async function runPg(binary, args, env, input) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(binary, args, { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
-    const output = [];
-    let size = 0,
-      failed = false;
-    const timer = setTimeout(() => {
-      failed = true;
-      child.kill();
-    }, 10 * 60_000);
-    child.stdout.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > LIMIT) {
-        failed = true;
-        child.kill();
-      } else output.push(chunk);
-    });
-    // Provider errors may include connection strings or private rows; never print stderr.
-    child.stderr.resume();
-    child.on("error", () => {
-      clearTimeout(timer);
-      reject(new Error("PostgreSQL executable unavailable"));
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      code === 0 && !failed
-        ? resolve(Buffer.concat(output))
-        : reject(new Error("PostgreSQL command failed; inspect privately on the operator machine"));
-    });
-    child.stdin.on("error", () => {});
-    child.stdin.end(input);
-  });
-}
-export function pgEnvironment(url, env = process.env) {
-  const parsed = new URL(url);
-  if (!["postgres:", "postgresql:"].includes(parsed.protocol))
-    throw new Error("Invalid PostgreSQL URL");
+export function safePath(path) {
   if (
-    !["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname) &&
-    parsed.searchParams.get("sslmode") !== "verify-full"
+    typeof path !== "string" ||
+    !path ||
+    path.includes("\\") ||
+    path.includes("\0") ||
+    path.split("/").some((part) => !part || part === "." || part === ".." || part.includes(":"))
   )
-    throw new Error("Remote database requires sslmode=verify-full");
-  return {
-    ...env,
-    PGHOST: parsed.hostname.replace(/^\[|\]$/g, ""),
-    PGPORT: parsed.port || "5432",
-    PGUSER: decodeURIComponent(parsed.username),
-    PGPASSWORD: decodeURIComponent(parsed.password),
-    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)),
-    PGSSLMODE: parsed.searchParams.get("sslmode") || "disable",
-    PGSSLROOTCERT: env.PGSSLROOTCERT || "system",
-    PGCONNECT_TIMEOUT: "30",
-    PGOPTIONS: "-c statement_timeout=600000",
-    PGPASSFILE: env.PGPASSFILE || (process.platform === "win32" ? "NUL" : "/dev/null"),
-  };
+    throw new Error("Unsafe media path");
+  return path;
 }
-export function assertProjectDatabase(databaseUrl, origin) {
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin)) {
-    throw new Error("Invalid Supabase project origin");
+export async function retain(drive, files, secret, now = Date.now()) {
+  const indices = [];
+  // Authenticate every index before deleting anything. A failed/rotated key stops GC safely.
+  for (const file of files.filter((f) => f.appProperties.kind === "index")) {
+    const data = verifyIndex(await drive.get(file.id), secret);
+    indices.push({ file, data });
   }
-  const host = new URL(origin).hostname;
-  const parsed = new URL(databaseUrl);
-  const direct = parsed.hostname === `db.${host}`;
-  const session =
-    parsed.hostname.endsWith(".pooler.supabase.com") &&
-    decodeURIComponent(parsed.username) === `postgres.${host.split(".")[0]}`;
-  if ((!direct && !session) || (parsed.port && parsed.port !== "5432")) {
-    throw new Error("Database connection must match project and use direct/session port 5432");
+  const keep = indices.filter(({ data }) => now - Date.parse(data.createdAt) <= 30 * 86400_000);
+  if (!keep.length) throw new Error("No recent complete backup; retention stopped");
+  const live = new Set(keep.flatMap(({ file, data }) => [file.id, data.manifestId, ...data.refs]));
+  const oldIndices = indices.filter(({ file }) => !live.has(file.id));
+  // Remove expired recovery points before their content, so no advertised backup loses its media.
+  for (const { file, data } of oldIndices) {
+    await drive.remove(file.id);
+    if (!live.has(data.manifestId)) await drive.remove(data.manifestId);
   }
-}
-export const pgBinary = (env, name) =>
-  env.BACKUP_PG_BIN
-    ? `${env.BACKUP_PG_BIN}/${name}${process.platform === "win32" ? ".exe" : ""}`
-    : name;
-export const identitySql = `select coalesce(json_agg(x order by x.id), '[]') from (select u.id,u.email,coalesce((select json_agg(json_build_object('provider',i.provider,'provider_id',i.provider_id) order by i.provider,i.provider_id) from auth.identities i where i.user_id=u.id),'[]') as identities from auth.users u) x`;
-export const roleSql = `select coalesce(json_agg(x order by x.rolname),'[]') from (select r.rolname,r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolcanlogin,r.rolreplication,r.rolbypassrls,coalesce((select json_agg(parent.rolname order by parent.rolname) from pg_auth_members m join pg_roles parent on parent.oid=m.roleid where m.member=r.oid),'[]') as memberships from pg_roles r where r.rolname !~ '^pg_') x`;
-export const storagePolicySql = `select coalesce(json_agg(x),'[]') from (select format('CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',policyname,schemaname,tablename,permissive,cmd,(select string_agg(quote_ident(r),',') from unnest(roles) r),case when qual is null then '' else ' USING (' || qual || ')' end,case when with_check is null then '' else ' WITH CHECK (' || with_check || ')' end) as sql from pg_policies where schemaname='storage' and tablename in ('objects','buckets') order by tablename,policyname) x`;
-export const storageSql = `select coalesce(json_agg(x order by x.bucket_id,x.name),'[]') from (select bucket_id,name,metadata from storage.objects where bucket_id in ('cms-originals','cms-derivatives','cms-public')) x`;
-export const schemaDefaultSql = `select coalesce(json_agg(x order by x.owner,x.schema,x.kind),'[]') from (select r.rolname as owner,n.nspname as schema,d.defaclobjtype as kind,d.defaclacl::text as acl from pg_default_acl d join pg_roles r on r.oid=d.defaclrole join pg_namespace n on n.oid=d.defaclnamespace where n.nspname in ('public','private')) x`;
-export const schemaAccessSql = `select coalesce(json_agg(x order by x.schema),'[]') from (select n.nspname as schema,pg_get_userbyid(n.nspowner) as owner,coalesce((select json_agg(a order by a.grantor,a.grantee,a.privilege,a.grantable) from (select pg_get_userbyid(e.grantor) as grantor,case when e.grantee=0 then 'PUBLIC' else pg_get_userbyid(e.grantee) end as grantee,e.privilege_type as privilege,e.is_grantable as grantable from aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) e) a),'[]') as acl from pg_namespace n where n.nspname in ('public','private')) x`;
-export function assertSchemaAccess(expected, actual) {
-  if (
-    !Array.isArray(expected) ||
-    !Array.isArray(actual) ||
-    !expected.some((item) => item.schema === "public") ||
-    !actual.some((item) => item.schema === "public") ||
-    actual.some(
-      (item) =>
-        !["public", "private"].includes(item.schema) ||
-        JSON.stringify(item) !==
-          JSON.stringify(expected.find((source) => source.schema === item.schema)),
-    )
-  )
-    throw new Error(
-      "Target retained schema owner or privileges differ; review the empty recovery target before restore",
-    );
-}
-export function assertSchemaDefaults(expected, actual) {
-  if (!Array.isArray(expected) || JSON.stringify(expected) !== JSON.stringify(actual))
-    throw new Error(
-      "Target schema default privileges differ; use a compatible platform target and review before restore",
-    );
-}
-export const applicationDumpArgs = [
-  "--format=custom",
-  "--schema=public",
-  "--schema=private",
-  "--exclude-table-data=private.session_activity",
-  "--encoding=UTF8",
-];
-export const portableSchemaSql =
-  "CREATE SCHEMA IF NOT EXISTS public;\nCREATE SCHEMA IF NOT EXISTS private;\n";
-export function portableRestoreList(contents) {
-  // Filter archive entries, never SQL/COPY text that could resemble a privilege statement.
-  return contents
-    .split("\n")
-    .map((line) =>
-      /^\d+; \d+ \d+ SCHEMA - (public|private) \S+$/.test(line) ||
-      /^\d+; \d+ \d+ DEFAULT ACL (public|private) DEFAULT PRIVILEGES FOR (TABLES|FUNCTIONS|SEQUENCES|TYPES|SCHEMAS) supabase_admin$/.test(
-        line,
-      )
-        ? ";" + line
-        : line,
-    )
-    .join("\n");
-}
-export async function applicationDump(env) {
-  const archive = await runPg(pgBinary(env, "pg_dump"), applicationDumpArgs, env);
-  const contents = (await runPg(pgBinary(env, "pg_restore"), ["--list"], env, archive)).toString();
-  const directory = await mkdtemp(join(tmpdir(), "demolay-backup-toc-"));
-  try {
-    const list = join(directory, "restore.list");
-    await writeFile(list, portableRestoreList(contents), { mode: 0o600 });
-    return Buffer.concat([
-      Buffer.from(portableSchemaSql),
-      await runPg(
-        pgBinary(env, "pg_restore"),
-        ["--no-owner", "--use-list=" + list, "--file=-"],
-        env,
-        archive,
-      ),
-    ]);
-  } finally {
-    const target = resolve(directory),
-      temporaryRoot = resolve(tmpdir()) + sep;
+  const removed = new Set(oldIndices.flatMap(({ file, data }) => [file.id, data.manifestId]));
+  for (const file of files) {
     if (
-      !target.startsWith(temporaryRoot) ||
-      !target.split(sep).at(-1).startsWith("demolay-backup-toc-")
+      !live.has(file.id) &&
+      !removed.has(file.id) &&
+      now - Date.parse(file.createdTime) > 30 * 86400_000 &&
+      ["media", "database", "manifest"].includes(file.appProperties.kind)
     )
-      throw new Error("Unsafe backup temporary directory");
-    await rm(target, { recursive: true, force: true });
+      await drive.remove(file.id);
   }
 }
-export const backupStateSql = `select json_build_object(
-  'schemaDefaults', (${schemaDefaultSql}),
-  'schemaAccess', (${schemaAccessSql}),
-  'audit', (select json_build_object('count',count(*)::text,'highwater',coalesce(max(id),0)::text) from private.audit),
-  'identities', (${identitySql}),
-  'roles', (${roleSql}),
-  'storagePolicies', (${storagePolicySql}),
-  'objects', (${storageSql}),
-  'buckets', (select coalesce(json_agg(x order by x.id),'[]') from (select id,name,public,file_size_limit,allowed_mime_types from storage.buckets where id in ('cms-originals','cms-derivatives','cms-public')) x),
-  'media', (select coalesce(json_agg(to_jsonb(m)||jsonb_build_object('row_version',m.xmin::text) order by m.id),'[]') from private.media m),
-  'receipts', (select coalesce(json_agg(x order by x.id),'[]') from (select id,original_path,derivative_path from private.upload_receipts) x)
-)`;
 export function backupCodeRevision(env) {
   if (!env.GITHUB_REPOSITORY && !env.GITHUB_SHA) return null;
   if (
@@ -369,44 +238,6 @@ export function backupCodeRevision(env) {
   )
     throw new Error("Invalid backup application revision");
   return { repository: env.GITHUB_REPOSITORY, revision: env.GITHUB_SHA };
-}
-export function assertBackupState(state, before = state) {
-  if (state.media.some((item) => ["promoting", "revoking"].includes(item.status)))
-    throw new Error(
-      "Backup capture has an unfinished media operation; resolve it and retry during a quiet period",
-    );
-  const objects = new Set(state.objects.map((item) => `${item.bucket_id}/${item.name}`));
-  for (const item of [...state.receipts, ...state.media]) {
-    const paths = [
-      `cms-originals/${item.original_path}`,
-      `cms-derivatives/${item.derivative_path}`,
-    ];
-    if (item.status === "ready") paths.push(`cms-public/${item.public_path}`);
-    if (paths.some((path) => !objects.has(path)))
-      throw new Error(
-        "Backup capture has missing referenced media; repair storage before retrying",
-      );
-  }
-  if (JSON.stringify(state) !== JSON.stringify(before))
-    throw new Error("Backup source changed during capture; retry during a quiet period");
-}
-export async function captureConsistentBackup(env, capture, read = query) {
-  const before = await read(backupStateSql, env);
-  assertBackupState(before);
-  const result = await capture(before);
-  assertBackupState(await read(backupStateSql, env), before);
-  return result;
-}
-export async function query(sql, env) {
-  return JSON.parse(
-    (
-      await runPg(
-        pgBinary(env, "psql"),
-        ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", sql],
-        env,
-      )
-    ).toString(),
-  );
 }
 export function isMain(meta) {
   return process.argv[1] && meta === pathToFileURL(process.argv[1]).href;
@@ -417,12 +248,7 @@ export async function main(action) {
   } catch (error) {
     // Only errors we construct may reach logs. JSON/crypto errors contain no payload, but do not expose them either.
     console.error(
-      error.message.startsWith("Missing ") ||
-        [
-          "Backup capture has an unfinished media operation; resolve it and retry during a quiet period",
-          "Backup capture has missing referenced media; repair storage before retrying",
-          "Backup source changed during capture; retry during a quiet period",
-        ].includes(error.message)
+      error.message.startsWith("Missing ")
         ? error.message
         : "Backup operation failed. Check credentials, integrity, quotas and prerequisites privately.",
     );

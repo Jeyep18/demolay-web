@@ -16,7 +16,7 @@ Status: live since 2026-12-22. The first hosted backup and restore drill passed,
 | `scripts/neon-backup.mjs`            | Daily encrypted backup of the database and KV media as `app_backup`         |
 | `scripts/neon-restore.mjs`           | Restore into an empty database, with built-in verification; media to folder |
 | `scripts/neon-health.mjs`            | Fails when backups or publication stall for 30 hours                        |
-| `.github/workflows/backup.yml`       | Neon steps when `CMS_MODE=neon`; Supabase steps unchanged otherwise         |
+| `.github/workflows/backup.yml`       | Runs the Neon backup daily or on request                                    |
 | `.github/workflows/backup-stale.yml` | Adds the Neon health check                                                  |
 | `db/tests/pg-setup.mjs`              | A per-run `app_backup` login; empty databases for restore tests             |
 | `tests/neon-backup.test.mjs`         | The restore drill and failure cases                                         |
@@ -26,8 +26,8 @@ No migration was needed: `app_backup` already reads every table it must back up.
 ## Backup
 
 The Drive storage, encryption (the offline owner's RSA public key plus AES-GCM), authenticated index,
-30-day retention, heartbeat and the twice-daily staleness check are the same as the Supabase backup, so
-`backup-stale.mjs` reads both.
+30-day retention and heartbeat are shared helpers in `scripts/backup-lib.mjs`. `backup-stale.mjs` checks
+the newest recovery point twice a day.
 
 - **One snapshot.** All tables, the migration list and the media list are read in one repeatable-read,
   read-only transaction. The data is exported as JSON rather than with `pg_dump`, so no Postgres client is

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { cp, mkdtempDisposable, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { upgradeSnapshot } from "../tests/legacy-fixtures.ts";
 
 // Keep synthetic money out of the working snapshot and all deployable build directories.
 await using fixture = await mkdtempDisposable(join(tmpdir(), "chapter-finance-"));
@@ -10,7 +11,6 @@ for (const name of [
   "src",
   "public",
   "scripts",
-  "supabase/functions/cms-images",
   "package.json",
   "tsconfig.json",
   "vite.config.ts",
@@ -43,7 +43,7 @@ const event = (slug, iso, legacyTermId) => {
   snapshot.content.push(record);
   return record;
 };
-// One report in the Supabase (legacy) format, converted at build time, and one in the Neon format.
+// One imported historical report, written in the older half-year format, and one from the ledger.
 event("synthetic-activity-0", "2026-01-01", "2026-A");
 const neonEvent = event("synthetic-activity-1", "2026-07-01");
 snapshot.finance = [
@@ -127,14 +127,13 @@ snapshot.finance = [
     },
   },
 ];
-await writeFile(file, JSON.stringify(snapshot));
+await writeFile(file, JSON.stringify(upgradeSnapshot(snapshot)));
 execFileSync(process.execPath, ["scripts/publish.mjs"], {
   cwd: root,
   stdio: "inherit",
   env: {
     ...process.env,
     PUBLISH_SOURCE: "static",
-    WEBSITE_PUBLISH_TARGET: "visitor",
     PUBLISH_DRY_RUN: "true",
   },
 });

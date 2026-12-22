@@ -12,8 +12,6 @@ export type Session = {
   active: boolean;
   aal: string;
   csrfToken: string;
-  // Present only on the Neon backend.
-  backend?: "neon";
   mfa_enrolled?: boolean;
   capabilities?: string[];
 };

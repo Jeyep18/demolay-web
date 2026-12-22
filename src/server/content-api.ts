@@ -2,13 +2,12 @@
 // authorisation, validation of content and the storage ceiling live in db/migrations/0008.
 import { z } from "zod";
 import { actionSchema, contentKindSchema, saveContentSchema } from "../lib/cms-schema.ts";
-// shortcut: shared with the Supabase image function until cutover; move into src/server when supabase/ is removed.
 import {
   ImageRequestError,
   MAX_BODY_BYTES,
   inspectImage,
   uploadFields,
-} from "../../supabase/functions/cms-images/validation.mjs";
+} from "./image-validation.mjs";
 import { HttpError, boundedJson, json, limitedBody, secureHeaders } from "./http.ts";
 import type { StaffRoute } from "./staff-auth.ts";
 

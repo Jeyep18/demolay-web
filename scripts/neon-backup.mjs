@@ -1,6 +1,6 @@
 // Phase 8: encrypted daily backup of the Neon database and private KV media to Google Drive.
-// Runs as the read-only app_backup login. Reuses the Supabase backup's encryption, authenticated
-// index, retention and heartbeat (scripts/backup-lib.mjs, scripts/backup.mjs).
+// Runs as the read-only app_backup login. Encryption, the authenticated index
+// and retention live in scripts/backup-lib.mjs.
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
@@ -13,11 +13,11 @@ import {
   mac,
   main,
   required,
+  retain,
   seal,
   sha,
   verifyIndex,
 } from "./backup-lib.mjs";
-import { retain } from "./backup.mjs";
 import { kvMedia } from "./media-store.mjs";
 
 export const SCHEMAS = ["app", "auth", "fin", "ops"];

@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   contentKindSchema,
   payloadSchemas,
-  financePayloadSchema,
   financeReportSchema,
   slugSchema,
 } from "./cms-schema.ts";
@@ -29,8 +28,7 @@ const mediaSchema = z
     public_path: z.string().regex(/^[0-9a-f-]{36}\.webp$/i),
   })
   .strict();
-// The public snapshot (pub.public_snapshot() on Neon). Supabase exports the legacy form, which
-// src/lib/legacy.ts converts before it is read.
+// The public snapshot, as pub.public_snapshot() returns it.
 export const snapshotSchema = z
   .object({
     revision: z.union([z.string(), z.number()]).nullable(),
@@ -39,9 +37,6 @@ export const snapshotSchema = z
     finance: z.array(financeReportSchema),
   })
   .strict();
-export const legacySnapshotSchema = snapshotSchema.extend({
-  finance: z.array(financePayloadSchema),
-});
 export type PublicSnapshot = z.infer<typeof snapshotSchema>;
 export type FinanceReport = z.infer<typeof financeReportSchema>["payload"] & {
   slug: string;
@@ -49,15 +44,10 @@ export type FinanceReport = z.infer<typeof financeReportSchema>["payload"] & {
   basis: z.infer<typeof financeReportSchema>["basis"];
 };
 
-export function readPublicSnapshot(input: unknown, storageOrigin = "") {
+export function readPublicSnapshot(input: unknown) {
   const data = snapshotSchema.parse(input);
-  const origin = storageOrigin ? new URL(storageOrigin).origin : "";
-  if (origin && (!origin.startsWith("https://") || !origin.endsWith(".supabase.co")))
-    throw new Error("Approved media requires a Supabase HTTPS origin.");
   const photos: Photo[] = data.media.map((m) => ({
-    src: origin
-      ? `${origin}/storage/v1/object/public/cms-public/${m.public_path}`
-      : `/images/cms/${m.public_path}`,
+    src: `/images/cms/${m.public_path}`,
     alt: m.alt,
     caption: m.caption,
     width: m.width,
