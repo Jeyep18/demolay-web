@@ -1,7 +1,6 @@
 # Phase 10.1 — Supabase retirement
 
-Status: code removed. The owner deletes the hosted Supabase project just before this change is merged, so the
-privacy notices are accurate when they go live.
+Status: retired on 2026-12-22. Both hosted Supabase projects were deleted before the new privacy notices went live.
 
 ## Owner decisions (2026-12-22)
 
@@ -49,3 +48,13 @@ The content security policy no longer allows images from `supabase.co`.
    - Admin Worker secrets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SESSION_SECRET`.
 4. Owner: remove the old Supabase callback address, if listed, from the Google sign-in client.
 5. Run the backup workflow once and confirm it passes.
+
+### Results (2026-12-22)
+
+- Steps 1 to 3 are done. Neither deleted project address resolves any more.
+- The admin Worker was deployed as `c1e3d089-a6c0-4cf9-94fb-124fb194b893`; removing its unused secrets created later
+  versions of the same code. `/admin` loads and the signed-out session check returns 401.
+- Step 5: backup run 51043687008 passed after the old settings were removed.
+- Publish runs 51042684617 and 51043054900 deployed the site but were marked failed. Cloudflare was still serving
+  some old pages when the check gave up after about 8 seconds. `scripts/publish.mjs` now allows two minutes.
+- Step 4 is still open.

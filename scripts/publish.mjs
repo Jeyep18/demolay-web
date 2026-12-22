@@ -34,14 +34,15 @@ const run = (program, args, extraEnv = {}) =>
     );
   });
 
+// Cloudflare can serve old pages for a while after a deploy, so allow two minutes.
 async function verifyHostedVisitor(expectedPages) {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await verifyVisitor((path, init) => fetch(new URL(path, visitorOrigin), init), expectedPages);
       return;
     } catch (error) {
-      if (attempt === 3) throw error;
-      await delay(4000);
+      if (attempt === 13) throw error;
+      await delay(10000);
     }
   }
 }
