@@ -6,16 +6,16 @@ Read [phase-4-content-media.md](phase-4-content-media.md) first.
 
 ## What changed
 
-| Path                                          | Change                                                                                  |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `db/migrations/0009_finance_api.sql`          | 5a `fin.*` API functions; the overview also lists reconciliations and reports           |
-| `db/migrations/0010_finance_reports.sql`      | 5b reconciliation, closing, report, withdrawal and policy functions                     |
-| `db/migrations/0008_content_media_api.sql`    | `app.stored_bytes()` for the 8 GB ceiling; event rules for finance projects and reports |
-| `src/server/finance-api.ts`                   | `financeRoutes(env)`: overview, changes, receipt upload and download                    |
-| `src/server/staff-auth.ts`                    | Calls accept schema-qualified names; constraint errors return 400; `PT409` → 409        |
-| `src/worker.ts`, `src/server.ts`              | Pass `financeRoutes(env)` to `handleStaffApi`                                           |
-| `src/components/admin/NeonFinanceManager.tsx` | Ledger, Projects, Reconciliation, Reports, and Terms and accounts screens               |
-| `src/routes/admin.tsx`                        | Uses the Neon screen on Neon; hides Finances for staff without a finance role           |
+| Path                                          | Change                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `db/migrations/0009_finance_api.sql`          | 5a `fin.*` API functions; the overview also lists reconciliations and reports             |
+| `db/migrations/0010_finance_reports.sql`      | 5b reconciliation, closing, report, withdrawal and policy functions                       |
+| `db/migrations/0008_content_media_api.sql`    | `app.stored_bytes()` for the 900 MB ceiling; event rules for finance projects and reports |
+| `src/server/finance-api.ts`                   | `financeRoutes(env)`: overview, changes, receipt upload and download                      |
+| `src/server/staff-auth.ts`                    | Calls accept schema-qualified names; constraint errors return 400; `PT409` → 409          |
+| `src/worker.ts`, `src/server.ts`              | Pass `financeRoutes(env)` to `handleStaffApi`                                             |
+| `src/components/admin/NeonFinanceManager.tsx` | Ledger, Projects, Reconciliation, Reports, and Terms and accounts screens                 |
+| `src/routes/admin.tsx`                        | Uses the Neon screen on Neon; hides Finances for staff without a finance role             |
 
 ## Who may do what
 
@@ -35,8 +35,8 @@ verifies an entry, reviews a reconciliation, or approves a budget, attribution o
 | `POST /budget/approve`              | Reviewer, fresh MFA                                | `fin.approve_budget`                                   |
 | `POST /entry`                       | Treasurer; fresh MFA for reversals and adjustments | `fin.record_entry`                                     |
 | `POST /entry/review`                | Reviewer, fresh MFA                                | `fin.review_entry`                                     |
-| `POST /receipt`                     | Treasurer, open term                               | `fin.begin_receipt_upload`, R2, `fin.register_receipt` |
-| `GET /receipt?id=`                  | Owner, treasurer, reviewer                         | `fin.receipt_object`, then R2                          |
+| `POST /receipt`                     | Treasurer, open term                               | `fin.begin_receipt_upload`, KV, `fin.register_receipt` |
+| `GET /receipt?id=`                  | Owner, treasurer, reviewer                         | `fin.receipt_object`, then KV                          |
 | `POST /reconciliation`              | Treasurer, fresh MFA, open term                    | `fin.record_reconciliation`                            |
 | `POST /reconciliation/review`       | Reviewer, fresh MFA                                | `fin.review_reconciliation`                            |
 | `POST /report`                      | Treasurer                                          | `fin.prepare_report`                                   |
@@ -79,8 +79,8 @@ date outside the project's term, and an event named in a pending or published re
 
 ## Receipts
 
-PDF, JPEG, PNG or WebP, at most 10 MiB, recognised from the file contents. Stored privately in R2 as
-`receipts/<id>` and counted toward the 8 GB ceiling. Downloads are always attachments with
+PDF, JPEG, PNG or WebP, at most 10 MiB, recognised from the file contents. Stored privately in Workers KV as
+`receipts/<id>` and counted toward the 900 MB ceiling. Downloads are always attachments with
 `Content-Security-Policy: sandbox`, so a PDF never opens as a page on the admin origin. Receipts can be
 attached only while the term is open. Without the `MEDIA` binding, uploads return 503.
 
@@ -88,7 +88,7 @@ attached only while the term is open. Without the `MEDIA` binding, uploads retur
 
 - `npm run test:neon`: 239 assertions (PGlite), including the finance API sections for 5a and 5b.
 - `npm run test:neon:pg`: 10 migrations and 11 concurrency assertions on PostgreSQL 17.
-- `tests/finance-api.test.mjs`: the Worker handler end to end on PostgreSQL 17 with an in-memory R2 —
+- `tests/finance-api.test.mjs`: the Worker handler end to end on PostgreSQL 17 with an in-memory KV —
   role refusals, budget approval, idempotent entries, receipts, the two-reviewer race, a reversal,
   an event moved outside its project's term refused at publication, reconciliation and closing, report
   preparation, the two-approver race, the publication job, the archive refusal, withdrawal and fallback.

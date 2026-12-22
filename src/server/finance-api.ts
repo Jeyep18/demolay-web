@@ -1,7 +1,7 @@
 // Phase 5 finance routes for the Neon admin Worker. Each handler runs after requireStaff; the fin.*
 // functions in db/migrations/0009 decide who may act and the 0005 triggers keep the ledger consistent.
 import { z } from "zod";
-import type { MediaBucket } from "./content-api.ts";
+import type { MediaStore } from "./content-api.ts";
 import { HttpError, boundedJson, json, limitedBody, secureHeaders } from "./http.ts";
 import type { StaffRoute } from "./staff-auth.ts";
 
@@ -210,7 +210,7 @@ export function receiptType(data: Uint8Array): string | undefined {
   return undefined;
 }
 
-export function financeRoutes(env: { MEDIA?: MediaBucket }): StaffRoute[] {
+export function financeRoutes(env: { MEDIA?: MediaStore }): StaffRoute[] {
   return [
     async ({ path, method, request, token, call }) => {
       if (!path.startsWith("/api/admin/finance")) return undefined;
@@ -234,10 +234,10 @@ export function financeRoutes(env: { MEDIA?: MediaBucket }): StaffRoute[] {
             key: string;
             content_type: string;
           };
-          const object = await media.get(found.key);
-          if (!object) throw new HttpError(404, "Receipt not found.");
+          const receipt = await media.get(found.key, "stream");
+          if (!receipt) throw new HttpError(404, "Receipt not found.");
           // Always a download: a PDF must never render as a page on the admin origin.
-          return new Response(object.body, {
+          return new Response(receipt, {
             headers: {
               ...secureHeaders,
               "Content-Type": found.content_type,
@@ -291,7 +291,7 @@ export function financeRoutes(env: { MEDIA?: MediaBucket }): StaffRoute[] {
     const sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))]
       .map((n) => n.toString(16).padStart(2, "0"))
       .join("");
-    await media.put(key, data, { httpMetadata: { contentType } });
+    await media.put(key, data);
     try {
       return await call(
         "fin.register_receipt",

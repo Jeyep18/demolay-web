@@ -12,13 +12,13 @@ workflow still runs in its current mode until the owner completes the checklist 
 
 ## What changed
 
-| Path                            | Change                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| `scripts/neon-publisher.mjs`    | `collect`, `writeSnapshot`, `fetchMedia`, `recordOutcome`                    |
-| `scripts/publish.mjs`           | `PUBLISH_SOURCE=neon` branch; static and Supabase paths unchanged            |
-| `.github/workflows/publish.yml` | `CMS_MODE=neon` wiring: `NEON_PUBLISHER_URL` secret, `R2_MEDIA_BUCKET` var   |
-| `db/tests/pg-setup.mjs`         | A per-run `app_publisher` login for tests                                    |
-| `tests/publisher.test.mjs`      | Export, photo hashes, success, failure, mid-run work, publisher restrictions |
+| Path                            | Change                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `scripts/neon-publisher.mjs`    | `collect`, `writeSnapshot`, `fetchMedia`, `recordOutcome`                        |
+| `scripts/publish.mjs`           | `PUBLISH_SOURCE=neon` branch; static and Supabase paths unchanged                |
+| `.github/workflows/publish.yml` | `CMS_MODE=neon` wiring: `NEON_PUBLISHER_URL` secret, `KV_MEDIA_NAMESPACE_ID` var |
+| `db/tests/pg-setup.mjs`         | A per-run `app_publisher` login for tests                                        |
+| `tests/publisher.test.mjs`      | Export, photo hashes, success, failure, mid-run work, publisher restrictions     |
 
 ## How a run works
 
@@ -27,8 +27,8 @@ workflow still runs in its current mode until the owner completes the checklist 
    the approved photos (`pub.media`) and the reports still `pending`. All four describe the same moment.
 2. No unfinished jobs and no forced run (manual run or Manila date rollover): stop without building.
 3. Write the snapshot to `src/data/published-content.json` after checking it with the visitor reader.
-4. Download each approved derivative from private R2 into `public/images/cms/<id>.webp` with
-   `wrangler r2 object get --remote`, unless the packaged file already has the recorded SHA-256. A file
+4. Download each approved derivative from private KV into `public/images/cms/<id>.webp` with
+   `wrangler kv key get --remote`, unless the packaged file already has the recorded SHA-256. A file
    whose hash differs from the one recorded at approval stops the run.
 5. Build, package and verify the visitor site, deploy it, and verify the hosted site.
 6. Success: mark the collected jobs `success` and the collected reports `published` (with the GitHub run
@@ -45,8 +45,8 @@ receipts, accounts or staff, and cannot change content.
 1. Neon: create a login role in `app_publisher` (for example `publisher_login`) with a generated
    password. Store its pooled connection string, with `sslmode=require`, as the GitHub secret
    `NEON_PUBLISHER_URL` in the `production` environment.
-2. Cloudflare: give the deploy token (`CLOUDFLARE_API_TOKEN`) R2 read access to the media bucket, and set
-   the variable `R2_MEDIA_BUCKET` to the bucket name.
+2. Cloudflare: give the deploy token (`CLOUDFLARE_API_TOKEN`) Workers KV Storage read access, and
+   set the variable `KV_MEDIA_NAMESPACE_ID` to the media namespace id.
 3. Run the workflow manually once while `CMS_MODE` is still the current mode, to confirm nothing changed.
 4. Set `CMS_MODE=neon` and run the workflow manually. Check the run log, the hosted pages, and that the
    jobs show `success` in the admin overview.
@@ -57,7 +57,7 @@ receipts, accounts or staff, and cannot change content.
 - In Neon mode the workflow installs dependencies and runs the security checks every day, then exits if
   nothing is pending. This uses a few minutes of Actions time per day.
 - Photo downloads run one at a time; fine for the chapter's volume.
-- The full Neon publish path (R2 download and deploy) has not run against hosted services.
+- The full Neon publish path (KV download and deploy) has not run against hosted services.
 
 ## Verification
 

@@ -12,22 +12,18 @@ import {
 import { HttpError, boundedJson, json, limitedBody, secureHeaders } from "./http.ts";
 import type { StaffRoute } from "./staff-auth.ts";
 
-type R2Object = { body: ReadableStream };
-export type MediaBucket = {
-  put(
-    key: string,
-    value: Uint8Array,
-    options?: { httpMetadata?: { contentType?: string } },
-  ): Promise<unknown>;
-  get(key: string): Promise<R2Object | null>;
-  delete(keys: string | string[]): Promise<void>;
+// The Workers KV binding. Reads may lag writes by a minute elsewhere; every key is new and never rewritten.
+export type MediaStore = {
+  put(key: string, value: Uint8Array): Promise<void>;
+  get(key: string, type: "stream"): Promise<ReadableStream | null>;
+  delete(key: string): Promise<void>;
 };
 type ImageChain = {
   transform(options: Record<string, unknown>): ImageChain;
   output(options: { format: string; quality?: number }): Promise<{ response(): Response }>;
 };
 export type ImagesBinding = { input(stream: ReadableStream): ImageChain };
-export type ContentEnv = { MEDIA?: MediaBucket; IMAGES?: ImagesBinding };
+export type ContentEnv = { MEDIA?: MediaStore; IMAGES?: ImagesBinding };
 
 const MAX_SIDE = 4096;
 const MAX_DERIVATIVE_PIXELS = 16_000_000;
@@ -102,9 +98,9 @@ export function contentRoutes(env: ContentEnv): StaffRoute[] {
             token,
             idSchema.parse(url.searchParams.get("id")),
           )) as string;
-          const object = await bindings().media.get(key);
-          if (!object) throw new HttpError(404, "Image not found.");
-          return new Response(object.body, {
+          const image = await bindings().media.get(key, "stream");
+          if (!image) throw new HttpError(404, "Image not found.");
+          return new Response(image, {
             headers: { ...secureHeaders, "Content-Type": "image/webp" },
           });
         }
@@ -193,9 +189,9 @@ export function contentRoutes(env: ContentEnv): StaffRoute[] {
 
     const id = crypto.randomUUID();
     const keys = [`originals/${id}`, `derivatives/${id}.webp`];
-    await media.put(keys[0]!, original, { httpMetadata: { contentType: info.mime } });
+    await media.put(keys[0]!, original);
     try {
-      await media.put(keys[1]!, derivative, { httpMetadata: { contentType: "image/webp" } });
+      await media.put(keys[1]!, derivative);
       return await call(
         "register_media",
         token,
@@ -211,7 +207,7 @@ export function contentRoutes(env: ContentEnv): StaffRoute[] {
       );
     } catch (error) {
       // Nothing is kept in storage unless the database registered it.
-      await media.delete(keys).catch(() => {});
+      await Promise.allSettled(keys.map((key) => media.delete(key)));
       throw error;
     }
   }

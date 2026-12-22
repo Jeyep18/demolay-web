@@ -1,4 +1,4 @@
-// Phase 7 publisher on real PostgreSQL, connected as the app_publisher login with a stub R2
+// Phase 7 publisher on real PostgreSQL, connected as the app_publisher login with a stub media store
 // downloader. Skipped unless NEON_TEST_DATABASE_URL is set.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
@@ -116,14 +116,14 @@ test(
     assert.deepEqual(written, run.snapshot);
 
     // A tampered derivative never reaches the package.
-    const tampered = async (_key, file) => writeFile(file, "tampered");
+    const tampered = async () => Buffer.from("tampered");
     await assert.rejects(fetchMedia(run.media, tampered, root), /does not match/);
     await assert.rejects(readFile(join(root, `public/images/cms/${ids.media}.webp`)));
 
     const requested = [];
-    const download = async (key, file) => {
+    const download = async (key) => {
       requested.push(key);
-      await writeFile(file, photo);
+      return photo;
     };
     assert.equal(await fetchMedia(run.media, download, root), 1);
     assert.deepEqual(requested, [`derivatives/${ids.media}.webp`]);

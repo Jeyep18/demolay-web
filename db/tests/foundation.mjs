@@ -31,8 +31,8 @@ export async function runFoundationTests(db, assert) {
   eq((await applyMigrations(db)).length, 0, "re-running applies nothing");
   eq(
     (await one("select count(*)::int as n from ops.schema_migration")).n,
-    12,
-    "twelve migrations recorded",
+    13,
+    "thirteen migrations recorded",
   );
   const first = "where name = '0001_schemas_roles.sql'";
   const original = (await one(`select sha256 from ops.schema_migration ${first}`)).sha256;
@@ -1062,7 +1062,7 @@ export async function runFoundationTests(db, assert) {
   await sql(
     `insert into app.media(uploaded_by,alt,caption,width,height,original_key,original_sha256,original_bytes,derivative_key,derivative_sha256,derivative_bytes,rights_confirmed)
      select $1,'Filler','',1,1,'originals/f'||n,repeat('e',64),5242880,'derivatives/f'||n,repeat('f',64),5242880,true
-     from generate_series(1,763) n`,
+     from generate_series(1,86) n`,
     [id.treasurer],
   );
   await refused("23514", "begin_media_upload", ed, 1000);
@@ -1087,7 +1087,7 @@ export async function runFoundationTests(db, assert) {
     "update app.quota set window_start = now() - interval '61 minutes' where action = 'media_upload'",
   );
   await call("begin_media_upload", ed, 1000);
-  ok(true, "uploads stop at the 8 GB ceiling and after 30 per hour");
+  ok(true, "uploads stop at the 900 MB ceiling and after 30 per hour");
 
   // Save, submit, publish, archive.
   const draft = await call(

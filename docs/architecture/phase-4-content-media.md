@@ -1,6 +1,6 @@
 # Phase 4 — Content and media on Neon
 
-Status: implemented locally and tested on PGlite and real PostgreSQL 17 with synthetic data. No R2 bucket,
+Status: implemented locally and tested on PGlite and real PostgreSQL 17 with synthetic data. No KV namespace,
 Images configuration or other hosted resource exists yet. Supabase remains the default backend.
 Read [phase-3-admin-foundation.md](phase-3-admin-foundation.md) first.
 
@@ -23,8 +23,8 @@ Read [phase-3-admin-foundation.md](phase-3-admin-foundation.md) first.
 | `POST /api/admin/content`          | Staff                                                 | `save_content`                                         |
 | `POST /api/admin/content/action`   | Submit: staff. Publish, archive: owner with fresh MFA | `transition_content`                                   |
 | `GET /api/admin/media`             | Staff                                                 | `list_media`                                           |
-| `GET /api/admin/media/preview?id=` | Staff                                                 | `media_derivative_key`, then the WebP from R2          |
-| `POST /api/admin/media/upload`     | Staff                                                 | `begin_media_upload`, conversion, R2, `register_media` |
+| `GET /api/admin/media/preview?id=` | Staff                                                 | `media_derivative_key`, then the WebP from KV          |
+| `POST /api/admin/media/upload`     | Staff                                                 | `begin_media_upload`, conversion, KV, `register_media` |
 
 ## Rules carried over from Supabase
 
@@ -47,24 +47,26 @@ flexible-date `fin.term` records; the Supabase check that an event's term matche
 
 1. The shared Supabase checks (`uploadFields`, `inspectImage`) validate the form, the file type from its
    header, 5 MiB and 20 megapixels. A refused file costs no conversion or storage.
-2. `begin_media_upload` enforces 30 uploads per staff member per hour and the 8 GB storage ceiling.
+2. `begin_media_upload` enforces 30 uploads per staff member per hour and the 900 MB storage ceiling.
 3. The Images binding converts to WebP at quality 82 within 4096 px per side and 16 megapixels
    (`fit: "scale-down"`).
 4. The binding has no metadata option, so `stripWebpMetadata` removes EXIF and XMP chunks before storage.
    The private original keeps its metadata.
-5. Both objects are written to R2 (`originals/<id>`, `derivatives/<id>.webp`) and registered with their
+5. Both objects are written to Workers KV (`originals/<id>`, `derivatives/<id>.webp`) and registered with their
    SHA-256 and byte sizes. If registration fails, both objects are deleted.
 
-The 8 GB ceiling leaves headroom below the 10 GB R2 free allowance, which Cloudflare does not cap.
+The 900 MB ceiling (`app.storage_limit()`, migration 0013) stays below the 1 GB KV free allowance. Over a free
+limit, KV refuses the request instead of billing. KV replaced R2 on 2026-12-22 because R2 needs a payment
+method. Free limits per day: 1,000 writes (two per photo, one per receipt), 1,000 deletes, 100,000 reads.
 Images on the Free plan refuses conversions beyond 5,000 a month (error 9422) instead of billing.
 
 ## Hosted setup (when authorised)
 
-1. Add an R2 subscription (requires a payment method on the account) and create a private bucket.
+1. Create a KV namespace: `npx wrangler kv namespace create demolay-media`.
 2. Enable Images on the account.
-3. Add to the admin Worker configuration, only when the bucket exists (a missing bucket fails deployment):
+3. Add to the admin Worker configuration, only when the namespace exists (a missing one fails deployment):
    ```jsonc
-   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "<bucket>" }],
+   "kv_namespaces": [{ "binding": "MEDIA", "id": "<namespace id>" }],
    "images": { "binding": "IMAGES" }
    ```
 4. Upload a GPS-tagged photo with EXIF rotation and confirm the derivative is upright and has no metadata.

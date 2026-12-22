@@ -1,10 +1,8 @@
 // Phase 7 publisher: reads the approved Neon publication boundary as the app_publisher login,
-// packages approved R2 derivatives, and records build outcomes. Used by scripts/publish.mjs.
-import { execFile } from "node:child_process";
+// packages approved photo derivatives, and records build outcomes. Used by scripts/publish.mjs.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -44,24 +42,6 @@ export const writeSnapshot = (snapshot, root = ".") =>
     `${JSON.stringify(snapshot, null, 2)}\n`,
   );
 
-const execFileAsync = promisify(execFile);
-export const wranglerDownload = (bucket) => async (key, file) => {
-  await execFileAsync(
-    process.execPath,
-    [
-      "node_modules/wrangler/bin/wrangler.js",
-      "r2",
-      "object",
-      "get",
-      `${bucket}/${key}`,
-      "--file",
-      file,
-      "--remote",
-    ],
-    { timeout: 120000 },
-  );
-};
-
 // Each approved derivative is checked against the hash recorded at approval before it ships.
 export async function fetchMedia(media, download, root = ".") {
   const dir = join(root, "public/images/cms");
@@ -74,7 +54,7 @@ export async function fetchMedia(media, download, root = ".") {
     if (current && sha256(current) === item.derivative_sha256) continue;
     const partial = `${file}.part`;
     try {
-      await download(item.derivative_key, partial);
+      await writeFile(partial, await download(item.derivative_key));
       if (sha256(await readFile(partial)) !== item.derivative_sha256)
         throw new Error(`Approved photo ${item.id} does not match its recorded hash.`);
       await rename(partial, file);

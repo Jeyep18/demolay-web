@@ -1,13 +1,12 @@
 // Phase 8: restores a Neon backup into an empty database (local Postgres or a new Neon branch).
 // Applies the repository migrations, refuses a backup made with different migrations, loads the
 // data in one transaction, resets authenticator sign-in and checks every table and media hash.
-import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { promisify } from "node:util";
 import pg from "pg";
 import { applyMigrations } from "../db/migrate.mjs";
 import { driveClient, isMain, main, open, required, sha, verifyIndex } from "./backup-lib.mjs";
+import { kvMedia } from "./media-store.mjs";
 import { exportData } from "./neon-backup.mjs";
 import { safePath } from "./restore.mjs";
 
@@ -136,7 +135,7 @@ export async function restoreNeon(target, recovery) {
   return restored;
 }
 
-// Writes each media file under its R2 key and optionally uploads it to a bucket.
+// Writes each media file under its key and optionally uploads it to a KV namespace.
 export async function restoreMedia(recovery, directory, upload) {
   const root = resolve(directory);
   for (const item of recovery.manifest.media) {
@@ -149,31 +148,14 @@ export async function restoreMedia(recovery, directory, upload) {
   return recovery.manifest.media.length;
 }
 
-const execFileAsync = promisify(execFile);
-const wranglerPut = (bucket) => async (key, file) => {
-  await execFileAsync(
-    process.execPath,
-    [
-      "node_modules/wrangler/bin/wrangler.js",
-      "r2",
-      "object",
-      "put",
-      `${bucket}/${key}`,
-      "--file",
-      file,
-      "--remote",
-    ],
-    { timeout: 120000 },
-  );
-};
-
 if (isMain(import.meta.url))
   await main(async () => {
-    const [indexId, mediaDirectory, flag, bucket] = process.argv.slice(2);
-    if (!indexId || !mediaDirectory || (flag && (flag !== "--r2-bucket" || !bucket)))
+    const [indexId, mediaDirectory, flag, namespace] = process.argv.slice(2);
+    if (!indexId || !mediaDirectory || (flag && (flag !== "--kv-namespace" || !namespace)))
       throw new Error(
-        "Missing restore arguments: COMPLETION_INDEX_ID MEDIA_DIRECTORY [--r2-bucket BUCKET]",
+        "Missing restore arguments: COMPLETION_INDEX_ID MEDIA_DIRECTORY [--kv-namespace ID]",
       );
+    const upload = namespace && kvMedia(namespace).put;
     const privateKey = await readFile(required(process.env, "RESTORE_PRIVATE_KEY_FILE"), "utf8");
     const indexKey = await readFile(required(process.env, "RESTORE_INDEX_KEY_FILE"), "utf8");
     const recovery = await recoverNeon(
@@ -189,7 +171,7 @@ if (isMain(import.meta.url))
     } finally {
       await target.end();
     }
-    const count = await restoreMedia(recovery, mediaDirectory, bucket && wranglerPut(bucket));
+    const count = await restoreMedia(recovery, mediaDirectory, upload);
     console.log(
       `Database restored and verified; ${count} media files written. Staff must enrol their authenticator again.`,
     );

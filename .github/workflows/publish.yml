@@ -60,7 +60,7 @@ jobs:
           # Neon mode installs every run; scripts/publish.mjs reads ops.publication_job and exits when idle.
           PUBLISH_SOURCE: ${{ vars.CMS_MODE == 'supabase' && 'supabase' || vars.CMS_MODE == 'neon' && 'neon' || 'static' }}
           NEON_PUBLISHER_URL: ${{ vars.CMS_MODE == 'neon' && secrets.NEON_PUBLISHER_URL || '' }}
-          R2_MEDIA_BUCKET: ${{ vars.CMS_MODE == 'neon' && vars.R2_MEDIA_BUCKET || '' }}
+          KV_MEDIA_NAMESPACE_ID: ${{ vars.CMS_MODE == 'neon' && vars.KV_MEDIA_NAMESPACE_ID || '' }}
           WEBSITE_PUBLISH_TARGET: ${{ vars.CMS_MODE == 'supabase' && vars.WEBSITE_PUBLISH_TARGET || 'visitor' }}
           SUPABASE_URL: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_URL || '' }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.CMS_MODE == 'supabase' && vars.SUPABASE_PUBLISHABLE_KEY || '' }}

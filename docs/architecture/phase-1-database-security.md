@@ -27,7 +27,7 @@ flowchart LR
   S[Staff browser] --> AW[Admin Worker<br/>Better Auth + admin API]
   AW -->|app_auth| NA[(Neon auth schema)]
   AW -->|app_admin: EXECUTE only| NB[(Neon app / fin)]
-  AW --> R2[(Private R2)]
+  AW --> KV[(Private KV)]
   GA[GitHub Actions publish] -->|app_publisher: pub views| NB
   GA -->|deploy| VW
   GB[GitHub Actions backup] -->|app_backup: read-only| NB
@@ -122,7 +122,7 @@ erDiagram
   PROJECT }o--o| CONTENT : "linked event"
   ENTRY ||--o| ENTRY : "refund / reversal of"
   ENTRY ||--o| ENTRY_REVIEW : "verified / rejected"
-  ENTRY ||--o{ RECEIPT : "private R2 + sha256"
+  ENTRY ||--o{ RECEIPT : "private KV + sha256"
   TERM ||--o{ RECONCILIATION : ""
   TERM ||--o{ REPORT : "frozen versions"
   REPORT ||--o| REPORT : "corrects"
@@ -180,7 +180,7 @@ Identities are kept separate. `app.staff` is the login account. `app.officer_pro
 | `private.staff`                                                                         | `app.staff`, with `id` = former `auth.users.id`                           | Keeps `updated_by` and `published_by` links |
 | `auth.sessions`, `session_activity`, `mfa_factors`                                      | Not migrated                                                              | Everyone signs in and enrols again          |
 | `content`, `content_publications`, `live_content`, `content_media`, `publication_media` | Same tables in `app`                                                      | Same UUIDs                                  |
-| `upload_receipts`, `media`, `storage.objects`                                           | `app.media` with private R2 keys and SHA-256                              | Old `ready` maps to `approved`              |
+| `upload_receipts`, `media`, `storage.objects`                                           | `app.media` with private KV keys and SHA-256                              | Old `ready` maps to `approved`              |
 | `finance_publications` and child tables                                                 | `fin.report`, `basis='imported_historical'`                               | Never verified ledger entries               |
 | `finance_drafts`                                                                        | `fin.legacy_draft_note`                                                   | Read-only reference (owner decision)        |
 | `audit`                                                                                 | `app.audit` (insert ids with `overriding system value`)                   |                                             |
@@ -188,7 +188,7 @@ Identities are kept separate. `app.staff` is the login account. `app.officer_pro
 | Legacy `public.articles` and others                                                     | Not migrated                                                              | Kept in the final Supabase archive          |
 | `require_staff` (JWT `aal`, `amr`)                                                      | `app.require_staff(token, …)`                                             |                                             |
 | `before_user_created` hook                                                              | Better Auth `databaseHooks.user.create.before` with `app.can_create_user` |                                             |
-| RLS and Storage policies                                                                | Function-only grants; private R2 binding                                  | No public bucket                            |
+| RLS and Storage policies                                                                | Function-only grants; private KV binding                                  | No public bucket                            |
 | Edge functions `cms-admin`, `cms-upload`, `cms-images`                                  | Admin Worker                                                              | Cloudflare Images binding (Phase 4)         |
 
 These code dependencies are replaced only at cutover:
@@ -206,7 +206,7 @@ These code dependencies are replaced only at cutover:
 - **Development** uses synthetic data only.
 - **Rehearsal** (Phase 10) exports a Supabase snapshot, transforms it deterministically and loads it into a disposable Neon branch. It then verifies row counts, every foreign key, UUID preservation, imported report totals against their source, and the SHA-256 of every media object. The rehearsal must pass twice with identical results.
 - **Cutover** freezes Supabase writes, runs a final delta, then switches the admin Worker version. **Rollback** redeploys the previous Worker version and unfreezes. Supabase is not deleted (Phase 10.1 needs separate authorization).
-- **Recovery targets** are RPO 24 h (daily encrypted `pg_dump` plus an R2 manifest, independent copy) and RTO 4 h (scripted restore into a fresh Neon branch or project). Neon Free keeps only 6 hours of history ([pricing](https://neon.com/pricing), 2026-12-14), so it supplements the backups and does not replace them.
+- **Recovery targets** are RPO 24 h (daily encrypted `pg_dump` plus a media manifest, independent copy) and RTO 4 h (scripted restore into a fresh Neon branch or project). Neon Free keeps only 6 hours of history ([pricing](https://neon.com/pricing), 2026-12-14), so it supplements the backups and does not replace them.
 
 ## Known limits and Phase 2 items
 
