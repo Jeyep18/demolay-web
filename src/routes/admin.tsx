@@ -30,6 +30,7 @@ import {
   type Api,
   type Session,
 } from "@/components/admin/shared";
+import { visitorOrigin } from "@/lib/visitor-site";
 import adminCss from "../admin.css?url";
 
 export const Route = createFileRoute("/admin")({
@@ -151,7 +152,7 @@ function AdminPage() {
   if (loading || !session)
     return (
       <main className="admin-app admin-gate">
-        <a href="/" className="admin-brand">
+        <a href={visitorOrigin} className="admin-brand">
           Naga City Chapter<span>Chapter administration</span>
         </a>
         <div className="admin-gate-content">
@@ -179,7 +180,7 @@ function AdminPage() {
               ) : (
                 <Button onClick={loadSession}>Try again</Button>
               )}
-              <a className="admin-return" href="/">
+              <a className="admin-return" href={visitorOrigin}>
                 Return to the public website
               </a>
             </>
@@ -196,7 +197,7 @@ function AdminPage() {
   if (session.aal !== "aal2")
     return (
       <main className="admin-app admin-gate">
-        <a href="/" className="admin-brand">
+        <a href={visitorOrigin} className="admin-brand">
           Naga City Chapter<span>Chapter administration</span>
         </a>
         <div className="admin-gate-content">
