@@ -1,7 +1,7 @@
 # Phase 10 — Supabase-to-Neon import and cutover
 
-Status: the cutover ran on 2026-12-22. The admin, publishing and media run on Neon and Workers KV. The Phase 9
-**Hosted** rows, the first Neon backup and a restore drill remain. Read
+Status: the cutover ran on 2026-12-22. The admin, publishing, media and backups run on Neon and Workers KV. Open
+Phase 9 rows: a phone and screen reader pass of the public site, and a custom domain if one is added. Read
 [phase-9-acceptance.md](phase-9-acceptance.md) first.
 
 ## Owner decisions
@@ -115,6 +115,8 @@ seeds the first owner: the import brings the staff list.
   `wrangler deploy` follows the build tool's redirect and ships the wrong entry file.
 - Versions before the cutover, for `wrangler rollback`: admin `93aef5dc-13c4-4f54-9bf7-cf4fa70f84bc`, visitor
   `adf182ad-797d-421d-8478-5773926cf566`.
+- After the cutover: the first Neon backup and restore drill passed, daily backups were switched on, and the
+  owner published a new photo from the live admin. The rehearsal branches, Worker and KV namespace were deleted.
 - The Supabase project is paused, so a full rollback of the admin must resume it first.
 
 ## Rollback
@@ -126,7 +128,6 @@ Neon changes unless they are entered again in Supabase. Supabase is retired only
 
 ## Limits
 
-- The drill hook and the KV upload through wrangler have not run against hosted services.
 - Media uploads run one at a time through wrangler; fine for the chapter's volume.
 - Report history before the live version is not in Neon; it stays in the final Supabase archive.
 

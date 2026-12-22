@@ -90,11 +90,11 @@ function CookiesPage() {
       <section aria-labelledby="external-requests">
         <h2 id="external-requests">External requests still matter</h2>
         <p>
-          The chapter website serves its fonts directly. Your browser contacts Supabase when it
-          loads a chapter event photograph stored there. These requests include network information
-          such as your IP address and browser headers. Clearing local storage does not prevent these
-          requests. Facebook links and email links open separate services when you choose them. See
-          the <Link to="/privacy">Privacy Notice</Link> for information about providers, logs and
+          The chapter website serves its fonts and event photographs directly through Cloudflare.
+          Requests for pages and images include network information such as your IP address and
+          browser headers. Clearing local storage does not prevent these requests. Facebook links
+          and email links open separate services when you choose them. See the{" "}
+          <Link to="/privacy">Privacy Notice</Link> for information about providers, logs and
           contact messages.
         </p>
       </section>

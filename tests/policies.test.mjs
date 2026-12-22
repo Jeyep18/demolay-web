@@ -17,7 +17,7 @@ test("policy routes describe chapter procedures and link to the request contacts
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, path);
     assert.ok(html.includes(title), path);
     assert.match(html, /24 October 2026/);
-    assert.match(html, /datetime="2026-11-21"/i);
+    assert.match(html, /datetime="2026-12-22"/i);
     assert.doesNotMatch(
       html,
       /Draft for chapter approval|This draft|public release pending|before public release|before launch|undergoing production verification/i,
@@ -60,7 +60,7 @@ test("storage notice describes the actual preference and distinguishes external 
   assert.match(cookies, /chapter-theme/);
   assert.match(cookies, /No automatic expiry/);
   assert.match(cookies, /Clearing cookies alone may not clear local storage/);
-  assert.match(cookies, /The chapter website serves its fonts directly/);
+  assert.match(cookies, /The chapter website serves its fonts and event photographs directly/);
   assert.doesNotMatch(cookies, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
   const privacy = withoutScripts(await (await fetch(`${base}/privacy`)).text());
   assert.match(privacy, /mailto:jfrancis.espiritu@gmail.com/);
@@ -79,7 +79,8 @@ test("storage notice describes the actual preference and distinguishes external 
     privacy,
     /Remaining contractual and provider-specific retention details are under review/,
   );
-  assert.match(privacy, /Your browser requests published event photographs from Supabase storage/);
+  assert.match(privacy, /Neon stores chapter content, financial records and staff access records/);
+  assert.doesNotMatch(cookies, /Supabase/);
   assert.match(privacy, /Lovable reporting hooks are disabled in production/);
   assert.match(privacy, /individual publication records for the current material are complete/);
   assert.match(privacy, /does not independently certify/);

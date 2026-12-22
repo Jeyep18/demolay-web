@@ -31,7 +31,7 @@
         How staff sign-in and the owner's backup authorization involve information.
       </p>
       <p class="meta">
-        Last updated <time datetime="2026-10-20">20 October 2026</time>. Operational details still
+        Last updated <time datetime="2026-12-22">22 December 2026</time>. Operational details still
         under review are identified below.
       </p>
       <p>
@@ -46,17 +46,19 @@
         <h2 id="identity">Staff identity and administration</h2>
         <p>
           Google sign-in supplies an account identifier, email address, and available basic profile
-          information through Supabase Authentication. These establish who signed in and match the
-          account to a chapter invitation. The system also handles staff role and active status,
-          authenticator enrollment and verification, session records, and an audit history of
-          administrative actions.
+          information to the application. These establish who signed in and match the account to a
+          chapter invitation. The system also handles staff role and active status, authenticator
+          enrollment and verification, session records, and an audit history of administrative
+          actions.
         </p>
         <p>
-          Supabase processes authentication and stores chapter records and media. Cloudflare serves
-          the application and handles administrative requests. Staff session and security cookies
-          are necessary for sign-in and request protection. The current application sets an
-          eight-hour session window and enforces a 30-minute idle limit; these limits are not a
-          deletion schedule for provider logs or audit records.
+          Neon stores sign-in, staff and chapter records in its Singapore region. Cloudflare serves
+          the application, handles administrative requests, and stores uploaded media and financial
+          receipts. An earlier copy remains in a paused Supabase project in Tokyo until the chapter
+          retires it. Staff session and security cookies are necessary for sign-in and request
+          protection. The current application sets an eight-hour session window and enforces a
+          30-minute idle limit; these limits are not a deletion schedule for provider logs or audit
+          records.
         </p>
         <p>
           Staff sign-in does not request Gmail-message access or the owner's backup permission.
@@ -81,13 +83,13 @@
         </p>
         <p>
           The backup captures chapter database records, uploaded media, and a recovery inventory of
-          account identifiers, email addresses, provider mappings, and database roles. It excludes
-          account passwords, live sign-in sessions, refresh tokens, and authenticator secrets from
-          the recovery payload. Database and media contents, the identity inventory, and the
-          detailed recovery manifest are encrypted before upload. Completion indexes are
-          authenticated but not encrypted: they contain backup timestamps, random run identifiers,
-          Drive file identifiers, and integrity hashes. Drive also receives operational metadata
-          such as encrypted file sizes and times.
+          account identifiers, email addresses, and provider mappings. It excludes account
+          passwords, live sign-in sessions, refresh tokens, and authenticator secrets from the
+          recovery payload. Database and media contents, the identity inventory, and the detailed
+          recovery manifest are encrypted before upload. Completion indexes are authenticated but
+          not encrypted: they contain backup timestamps, random run identifiers, Drive file
+          identifiers, and integrity hashes. Drive also receives operational metadata such as
+          encrypted file sizes and times.
         </p>
         <p>
           Google account information and app-accessible Drive data are used for staff identity,
@@ -104,12 +106,13 @@
             listed support Gmail mailbox.
           </li>
           <li>
-            <strong>Supabase:</strong> account identity, authenticator and session processing, staff
-            authorization records, database content, and uploaded media.
+            <strong>Neon:</strong> account identity, authenticator and session records, staff
+            authorization records, and chapter content and financial records.
           </li>
           <li>
-            <strong>Cloudflare:</strong> website delivery, administrative request processing, and
-            network/security information.
+            <strong>Cloudflare:</strong> website delivery, administrative request processing, image
+            conversion, storage of uploaded media and financial receipts, and network/security
+            information.
           </li>
           <li>
             <strong>GitHub Actions:</strong> restricted backup and publishing jobs, job status, and
@@ -143,9 +146,9 @@
           Staff access is reviewed on departure and revoked promptly, and minimal audit history is
           reviewed after one year. These are manual policies, not automatic mailbox or audit purges.
           Ongoing matters can justify longer retention. GitHub job logs and artifacts are configured
-          for 90 days. Supabase's standard Free plan provides up to one day of API and database log
-          access, which does not promise erasure of every provider copy. Other provider records and
-          private credential or offline recovery materials still require account-specific review.
+          for 90 days. Neon's Free plan keeps up to six hours of database history for recovery,
+          which does not promise erasure of every provider copy. Other provider records and private
+          credential or offline recovery materials still require account-specific review.
         </p>
         <p>
           To request access, correction, removal, or a review of processing, email the privacy

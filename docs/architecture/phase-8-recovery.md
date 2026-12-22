@@ -1,7 +1,6 @@
 # Phase 8 — Backups, recovery and alerts on Neon
 
-Status: implemented locally and tested on real PostgreSQL 17 with in-memory Drive and media store. Nothing hosted
-has changed. The live backup workflow keeps its Supabase path until `CMS_MODE=neon`. Read
+Status: live since 2026-12-22. The first hosted backup and restore drill passed, and `BACKUPS_ENABLED=true`. Read
 [phase-7-publication.md](phase-7-publication.md) first.
 
 ## Owner decisions
@@ -61,6 +60,12 @@ all staff, who enrol again on first sign-in.
 4. It must report "Database restored and verified". Note the date, then delete the container and the
    media folder.
 
+| Drill date | Backup                                         | Result                                          |
+| ---------- | ---------------------------------------------- | ----------------------------------------------- |
+| 2026-12-22 | 2026-12-22 07:55 UTC, workflow run 51004877506 | Every table matched; 26 media files; 28 seconds |
+
+Next drill: March 2027, or after any migration.
+
 For a real recovery, the target is a new Neon branch or project; add `--kv-namespace <id>` to upload the
 media. Both need separate authorization.
 
@@ -76,7 +81,7 @@ history, which helps with recent mistakes but does not replace the backups.
 - A failed workflow emails the owner through GitHub; missed heartbeats alert through the heartbeat
   service.
 
-## Hosted setup checklist (not done; needs separate authorization)
+## Hosted setup checklist (done 2026-12-22)
 
 1. Neon: create a login role in `app_backup` with a generated password. Store its connection string, with
    `sslmode=require`, as `BACKUP_NEON_URL` in the GitHub `backup` environment.
@@ -90,7 +95,7 @@ history, which helps with recent mistakes but does not replace the backups.
 
 - The backup is limited to 64 MiB per encrypted file, which is far above the chapter's database size.
 - Media downloads run one at a time through wrangler.
-- Not yet run against hosted Neon, KV or Drive.
+- A restore into a hosted Neon branch and KV has not been tested; the drill used a local database.
 
 ## Verification
 
