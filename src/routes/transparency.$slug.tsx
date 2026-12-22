@@ -1,9 +1,20 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
-import { BudgetStatus } from "@/components/ContentCards";
-import { events, reports } from "@/data/content";
-import { eventFinanceSummary, formatMoney, formatDate, eventStatus } from "@/lib/finance";
+import { BudgetNote, Lines, Meter, Sum } from "@/components/FinanceDashboard";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { events, photos, reports } from "@/data/content";
+import { eventFinanceSummary, formatMoney, formatDate } from "@/lib/finance";
+
+const reported = events
+  .filter((event) => eventFinanceSummary(event.slug, reports))
+  .sort((a, b) => b.iso.localeCompare(a.iso));
 
 export const Route = createFileRoute("/transparency/$slug")({
   loader: ({ params }) => {
@@ -27,117 +38,147 @@ export const Route = createFileRoute("/transparency/$slug")({
 });
 function ExpenseReport() {
   const { event } = Route.useLoaderData();
-  const summary = eventFinanceSummary(event.slug, reports)!;
-  const term = summary.report;
+  const navigate = Route.useNavigate();
+  const { records, report, spent, raised, budget, categories } = eventFinanceSummary(
+    event.slug,
+    reports,
+  )!;
+  const photo = photos[event.photoIndices[0]!];
+  const paid = categories.reduce((sum, [, amount]) => sum + amount, 0);
+  const refunds = spent - paid;
+  const result = raised - spent;
   return (
     <PublicPage>
-      <PageIntro eyebrow={`${term.label} · Expense report`} title={event.title}>
-        {eventStatus(event)} · {formatDate(event.iso)}. Project and supporting fundraising expenses,
-        recorded together.
-      </PageIntro>
-      <div className="public-section expense-workspace">
-        <Link className="finance-back" to="/transparency" search={{ term: term.slug }}>
-          <ArrowLeft aria-hidden="true" /> {term.label} dashboard
-        </Link>
-        <div className="finance-dashboard-card">
-          <dl className="finance-metrics">
-            <div>
-              <dt>Approved budget</dt>
-              <dd>{summary.budget === null ? "Not provided" : formatMoney(summary.budget)}</dd>
-            </div>
-            <div>
-              <dt>Total spent</dt>
-              <dd>{formatMoney(summary.spent)}</dd>
-            </div>
-            <div>
-              <dt>
-                {summary.over !== null && summary.over > 0
-                  ? "Over allocation"
-                  : "Unspent allocation"}
-              </dt>
-              <dd className={summary.over !== null && summary.over > 0 ? "over-budget" : ""}>
-                {summary.over === null ? "Unavailable" : formatMoney(Math.abs(summary.over))}
-              </dd>
-            </div>
-          </dl>
-          <div className="expense-categories">
-            <h2>Spending by category</h2>
-            {summary.categories.map(([category, amount]) => (
-              <div className="category-row" key={category}>
-                <div>
-                  <span>{category}</span>
-                  <strong>{formatMoney(amount)}</strong>
-                </div>
-                <div className="budget-track">
-                  <span
-                    style={{ width: `${summary.spent > 0 ? (amount / summary.spent) * 100 : 0}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="finance-list-heading">
+      <div className="finance-page-heading">
+        <PageIntro eyebrow="Event finances" title={event.title}>
+          {formatDate(event.iso)}
+        </PageIntro>
+        <div className="term-selector finance-filter">
           <div>
-            <p className="chapter-eyebrow">The detailed record</p>
-            <h2>Every expense, explained.</h2>
+            <label id="event-label">Event</label>
+            <Select
+              value={event.slug}
+              onValueChange={(slug) =>
+                void navigate({ to: "/transparency/$slug", params: { slug } })
+              }
+            >
+              <SelectTrigger aria-labelledby="event-label">
+                <SelectValue>{event.title}</SelectValue>
+              </SelectTrigger>
+              <SelectContent className="term-options">
+                {reported.map((item) => (
+                  <SelectItem key={item.slug} value={item.slug}>
+                    {item.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <p>Amounts in Philippine pesos. Refunds are shown as negative amounts.</p>
-        </div>
-        {summary.records.map(({ project, items, spent, ...variance }) => (
-          <section className="expense-project" id={project.id} key={project.id}>
-            <div className="expense-project-heading">
-              <div>
-                <h3>{project.title}</h3>
-                {project.attribution && <p>{project.attribution}</p>}
-              </div>
-              <BudgetStatus variance={variance} />
-            </div>
-            <p className="project-allocation">
-              Approved allocation:{" "}
-              <strong>
-                {project.approved_budget_centavos === null
-                  ? "Not provided"
-                  : formatMoney(project.approved_budget_centavos)}
-              </strong>
-            </p>
-            <div className="expense-ledger" role="table" aria-label={`${project.title} expenses`}>
-              <div className="expense-ledger-head" role="row">
-                <span role="columnheader">Date</span>
-                <span role="columnheader">Item & category</span>
-                <span role="columnheader">Amount</span>
-              </div>
-              {items.map((item, index) => (
-                <div className="expense-line" role="row" key={index}>
-                  <span role="cell" className="expense-date">
-                    {formatDate(item.date)}
-                  </span>
-                  <div role="cell" className="expense-item">
-                    <strong>{item.description}</strong>
-                    <span>{item.category ?? "Uncategorized"}</span>
-                  </div>
-                  <strong role="cell" className="expense-amount">
-                    {formatMoney(item.amount_centavos)}
-                  </strong>
-                </div>
-              ))}
-            </div>
-            <div className="expense-subtotal">
-              <span>Project subtotal</span>
-              <strong>{formatMoney(spent)}</strong>
-            </div>
-          </section>
-        ))}
-        <div className="expense-story-link">
-          <div>
-            <h2>The story behind the numbers.</h2>
-            <p className="muted">Explore the activity, its purpose and the people involved.</p>
-          </div>
-          <Link className="finance-primary" to="/events/$slug" params={{ slug: event.slug }}>
-            Read event report <ArrowUpRight aria-hidden="true" />
-          </Link>
         </div>
       </div>
+      <div className="public-section finance-workspace">
+        <Link className="chapter-text-link" to="/transparency" search={{ term: report.slug }}>
+          <ArrowLeft aria-hidden="true" /> {report.label}
+        </Link>
+        <div className={`fund-event${photo ? "" : " has-no-photo"}`}>
+          {photo && <img src={photo.src} width={photo.width} height={photo.height} alt="" />}
+          <div className="fund-event-spent">
+            {budget !== null && budget > 0 && <BudgetRing spent={spent} budget={budget} />}
+            <div>
+              {/* With money raised, the sum below already states what was spent. */}
+              {raised === 0 && (
+                <p className="fund-left">
+                  Spent <strong>{formatMoney(spent)}</strong>
+                </p>
+              )}
+              <p className="fund-event-budget">
+                {budget !== null && (
+                  <span>
+                    {raised === 0 && "of "}
+                    {formatMoney(budget)} budget
+                  </span>
+                )}
+                <BudgetNote budget={budget} spent={spent} />
+              </p>
+            </div>
+          </div>
+          {raised !== 0 && (
+            <div className="fund-event-result">
+              <Sum
+                rows={[
+                  { label: "Raised by the event", amount: raised },
+                  { label: "Spent on the event", amount: spent, sign: "−" },
+                ]}
+              />
+              <p className="fund-left">
+                {result < 0 ? "Paid from chapter funds" : "Added to chapter funds"}{" "}
+                <strong>{formatMoney(Math.abs(result))}</strong>
+              </p>
+            </div>
+          )}
+        </div>
+        <div className="fund-pair">
+          <section className="fund-panel">
+            <h2>
+              What the money paid for <span>{formatMoney(spent)}</span>
+            </h2>
+            <dl className="fund-bars">
+              {categories.map(([category, amount]) => (
+                <div key={category}>
+                  <dt>{category}</dt>
+                  <dd>{formatMoney(amount)}</dd>
+                  <Meter part={amount} whole={paid} />
+                </div>
+              ))}
+              {refunds !== 0 && (
+                <div>
+                  <dt>{refunds < 0 ? "Refunds and corrections" : "Corrections"}</dt>
+                  <dd>
+                    {refunds < 0 ? "− " : "+ "}
+                    {formatMoney(Math.abs(refunds))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+          <section className="fund-panel">
+            <h2>Every entry</h2>
+            {records.map(({ project, costLines, raisedLines }) => (
+              <div key={project.id} id={project.id}>
+                {records.length > 1 && <h3>{project.title}</h3>}
+                {raisedLines.length > 0 && <h3>Raised</h3>}
+                {raisedLines.length > 0 && <Lines lines={raisedLines} />}
+                {raisedLines.length > 0 && <h3>Spent</h3>}
+                <Lines lines={costLines} />
+                {project.attribution && <p className="fund-footnote">{project.attribution}</p>}
+              </div>
+            ))}
+          </section>
+        </div>
+        <Link className="chapter-text-link" to="/events/$slug" params={{ slug: event.slug }}>
+          See the event <ArrowRight aria-hidden="true" />
+        </Link>
+      </div>
     </PublicPage>
+  );
+}
+function BudgetRing({ spent, budget }: { spent: number; budget: number }) {
+  const percent = Math.round((spent / budget) * 100);
+  return (
+    <div className={`fund-ring${spent > budget ? " is-over" : ""}`}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" />
+        <circle
+          cx="50"
+          cy="50"
+          r="44"
+          pathLength="100"
+          strokeDasharray={`${Math.min(Math.max(percent, 0), 100)} 100`}
+        />
+      </svg>
+      <p>
+        <strong>{percent}%</strong> used
+      </p>
+    </div>
   );
 }

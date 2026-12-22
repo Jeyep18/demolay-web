@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { photos, type EventItem } from "@/data/content";
-import { eventStatus, formatDate, formatMoney, type budgetVariance } from "@/lib/finance";
+import { eventStatus, formatDate } from "@/lib/finance";
 export function EventCard({ event, today }: { event: EventItem; today?: string | undefined }) {
   const photo = photos[event.photoIndices[0]!];
   return (
@@ -23,17 +23,5 @@ export function EventCard({ event, today }: { event: EventItem; today?: string |
         </span>
       </div>
     </Link>
-  );
-}
-export function BudgetStatus({ variance }: { variance: ReturnType<typeof budgetVariance> }) {
-  return (
-    <span
-      className={`budget-status ${variance.over !== null && variance.over > 0 ? "over-budget" : ""}`}
-    >
-      {variance.label}
-      {variance.over !== null
-        ? ` · ${formatMoney(Math.abs(variance.over))}${variance.percent === null ? " (percentage unavailable for zero budget)" : ` (${Math.abs(variance.percent).toFixed(1)}%${variance.over < 0 ? " unspent" : ""})`}`
-        : ""}
-    </span>
   );
 }
