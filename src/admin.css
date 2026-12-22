@@ -263,6 +263,12 @@
   border-radius: 4px;
   max-width: 90ch;
 }
+/* Results stay in view: the button that caused them is often far below the top of the section. */
+section > .admin-notice {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 2;
+}
 .admin-notice-error {
   border-color: #e0b2b2;
   background: #fff1f0;

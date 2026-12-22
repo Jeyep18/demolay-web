@@ -1090,7 +1090,9 @@ function Reports({ overview, term, roles, busy, run }: Ctx) {
   if (!term) return <p className="admin-empty">Reports are prepared for closed terms.</p>;
   const latest = overview.reports[0];
   const prepare = () => {
-    const reason = latest ? window.prompt("Reason for the corrected version")?.trim() : null;
+    const reason = latest
+      ? window.prompt("Reason for the corrected version (at least 5 characters)")?.trim()
+      : null;
     if (latest && !reason) return;
     void run("Report prepared for approval.", "/api/admin/finance/report", {
       termId: term.id,
@@ -1098,7 +1100,9 @@ function Reports({ overview, term, roles, busy, run }: Ctx) {
     });
   };
   const withdraw = (reportId: string) => {
-    const reason = window.prompt("Reason for withdrawing this report")?.trim();
+    const reason = window
+      .prompt("Reason for withdrawing this report (at least 5 characters)")
+      ?.trim();
     if (reason)
       void run("Report withdrawn.", "/api/admin/finance/report/withdraw", { reportId, reason });
   };
