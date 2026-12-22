@@ -1,7 +1,7 @@
 # Phase 10 — Supabase-to-Neon import and cutover
 
-Status: 10a (the importer) is implemented locally and tested with fictional data. Nothing hosted has
-changed. 10b (the rehearsal and cutover below) needs separate authorization. Read
+Status: the cutover ran on 2026-12-22. The admin, publishing and media run on Neon and Workers KV. The Phase 9
+**Hosted** rows, the first Neon backup and a restore drill remain. Read
 [phase-9-acceptance.md](phase-9-acceptance.md) first.
 
 ## Owner decisions
@@ -104,6 +104,18 @@ seeds the first owner: the import brings the staff list.
 6. Run the publish workflow. Compare the new visitor site with the Supabase-built one, page by page.
 7. Complete the Phase 9 **Hosted** rows, then run the Neon backup workflow and a restore drill.
 8. Tell editors to sign in with Google and enrol.
+
+## Cutover record (2026-12-22)
+
+- Two rehearsal imports and the live import gave the same checksum:
+  `2b44a99d63ad837ab7a3f77878b24c3e1b4f6a2e66aaa578c949e94703d375b3` (3 staff, 3 content records, 13 photos,
+  58 audit rows, no finance reports; 26 files).
+- The first publish from Neon left the text and images of all 8 public pages unchanged.
+- Deploy the admin only with `npx wrangler deploy --config wrangler.jsonc`, after `npm run build`. A bare
+  `wrangler deploy` follows the build tool's redirect and ships the wrong entry file.
+- Versions before the cutover, for `wrangler rollback`: admin `93aef5dc-13c4-4f54-9bf7-cf4fa70f84bc`, visitor
+  `adf182ad-797d-421d-8478-5773926cf566`.
+- The Supabase project is paused, so a full rollback of the admin must resume it first.
 
 ## Rollback
 

@@ -8,6 +8,8 @@
   "preview_urls": false,
   "assets": { "directory": ".output/public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
   "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "12020261016", "simple": { "limit": 120, "period": 60 } }],
+  "kv_namespaces": [{ "binding": "MEDIA", "id": "bf26ba3d9eee4e9dba4cbfb135d6601d" }],
+  "images": { "binding": "IMAGES" },
   "observability": { "enabled": false },
-  "vars": { "RELEASE_APPROVED": "false", "STAGING_REQUIRE_STAFF": "true" }
+  "vars": { "RELEASE_APPROVED": "false", "STAGING_REQUIRE_STAFF": "true", "ADMIN_BACKEND": "neon" }
 }
