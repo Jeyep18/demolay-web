@@ -94,6 +94,20 @@ SECURITY DEFINER SQL function. No finding reached the confidence bar. Areas chec
 
 Below the bar: authenticator guessing is limited to 5 tries a minute per staff member.
 
+## Fixes after the cutover
+
+- **Ended staff sessions (2026-12-22, PR #9).** After 30 idle minutes or 8 hours, the session check returned 403,
+  so the admin showed "Administration unavailable" without the Google button. The public website link led back to
+  the same screen. Ended sessions now return 401, which offers sign-in again; role, authenticator, CSRF and origin
+  refusals stay 403. The admin Worker was deployed as `a3845968-ade0-44f9-a1c4-0abf53028a85`. The signed-out
+  session check (401), the Google redirect and the public link were checked live. The owner still has to confirm
+  the return after 30 idle minutes.
+
+## Still open
+
+- First scheduled publish, backup and health check on Neon (due from 2026-12-23).
+- Second owner's sign-in and authenticator setup.
+
 ## Limits
 
 - **Sign-in CPU.** The sign-in callback and enrolment exceed the Workers Free 10 ms CPU limit. The
