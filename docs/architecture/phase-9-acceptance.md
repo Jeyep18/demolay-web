@@ -58,6 +58,7 @@ Evidence: **T** automated test, **S** script, **B** browser review (this phase),
 | Backup/restore | Restore matches source table by table and public snapshot; MFA reset                          | T `neon-backup.test.mjs`                                          | Local pass     |
 | Backup/restore | Health alerts for stalled backups and publication                                             | T `neon-backup.test.mjs`                                          | Local pass     |
 | Backup/restore | First hosted backup and restore drill                                                         | S run 51004877506; see Phase 8                                    | Hosted pass    |
+| Backup/restore | First scheduled publish, backup and health check                                              | S runs 51174394458, 51201539070, 51202848167 (2026-12-22 UTC)     | Hosted pass    |
 | Security       | Review of the Neon work (below); `bun audit` clean                                            | R; S                                                              | Local pass     |
 
 The chain from admin to visitor is covered link by link rather than by one test: the admin API writes
@@ -103,10 +104,21 @@ Below the bar: authenticator guessing is limited to 5 tries a minute per staff m
   session check (401), the Google redirect and the public link were checked live. The owner still has to confirm
   the return after 30 idle minutes.
 
+## Progress reports go live (2026-12-23, PR #12)
+
+- Backup run 51248919468 succeeded, then migration 0015 was applied to the live database. It held no finance
+  terms, entries or reports at the time.
+- The admin Worker was deployed as `4306d62c-7535-4859-bada-eba00b22d372`. The admin page returns 200 and its
+  finance API refuses signed-out requests (401). The new Reports screen still needs a signed-in check.
+- Publish run 51249663984 succeeded and eight public pages return 200.
+- The restore drill after the migration passed; see Phase 8.
+- The first check of `main` failed once: the prerender got a redirect for `/transparency?term=…`. The same code
+  passed on the pull request and on a second run. The cause is not confirmed.
+
 ## Still open
 
-- First scheduled publish, backup and health check on Neon (due from 2026-12-23).
 - Second owner's sign-in and authenticator setup.
+- Owner check that the sign-in screen returns after 30 idle minutes.
 
 ## Limits
 
