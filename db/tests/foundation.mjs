@@ -31,8 +31,8 @@ export async function runFoundationTests(db, assert) {
   eq((await applyMigrations(db)).length, 0, "re-running applies nothing");
   eq(
     (await one("select count(*)::int as n from ops.schema_migration")).n,
-    13,
-    "thirteen migrations recorded",
+    14,
+    "fourteen migrations recorded",
   );
   const first = "where name = '0001_schemas_roles.sql'";
   const original = (await one(`select sha256 from ops.schema_migration ${first}`)).sha256;
@@ -1173,6 +1173,72 @@ export async function runFoundationTests(db, assert) {
     "published image is publishable",
   );
   await su();
+
+  // ---- Work summary, one record and update states (0014) ----
+  const work = async (token) => call("work_summary", token);
+  const item = async (token, id) => (await work(token)).content.find((r) => r.id === id);
+  const waiting = await item(ed, draft.id);
+  eq(
+    [waiting.update_state, waiting.was_published, waiting.is_approved, waiting.mine],
+    ["waiting", true, true, false],
+    "an approved record waits for the website update",
+  );
+  ok(!("payload" in waiting) && !("updated_by" in waiting), "the summary leaves out the story");
+  const jobOf = async (id) =>
+    (
+      await one(
+        "select id from ops.publication_job where record_id = $1 order by id desc limit 1",
+        [id],
+      )
+    ).id;
+  await sql("select ops.record_job($1, 'failure', 'Synthetic')", [await jobOf(draft.id)]);
+  eq((await item(ed, draft.id)).update_state, "failed", "a failed update is reported as failed");
+  await sql("select ops.record_job($1, 'success', 'Synthetic')", [await jobOf(draft.id)]);
+  eq(await item(ed, draft.id), undefined, "a completed update needs no attention");
+  eq(
+    (await call("get_content", ed, draft.id)).update_state,
+    "done",
+    "only a recorded success counts as live",
+  );
+  eq(await call("get_content", ed, "00000000-0000-4000-8000-000000000000"), null, "unknown record");
+  const own = await call(
+    "save_content",
+    ed,
+    null,
+    "article",
+    "work-summary",
+    "Work summary",
+    json({ date: "2026-01-02", kicker: "News", excerpt: "Short.", body: ["Text."] }),
+    [],
+    null,
+  );
+  const mine = await item(ed, own.id);
+  eq(
+    [mine.status, mine.mine, mine.was_published, mine.update_state],
+    ["draft", true, false, null],
+    "a new draft belongs to the person who saved it",
+  );
+  eq((await item(T.owner, own.id)).mine, false, "other people see it as someone else's");
+  const setDuties = async (duties) => {
+    await su();
+    await sql(
+      `update app.staff set capabilities = $2 where user_id = (select "userId" from auth.session where token = $1)`,
+      [ed, duties],
+    );
+  };
+  const duties = (await call("session_status", ed)).capabilities;
+  await setDuties([]);
+  eq((await work(ed)).finance, null, "finance work stays out of an editor's summary");
+  await setDuties(duties);
+  ok(Array.isArray((await work(T.owner)).finance.items), "owners see finance work");
+  await refused("42501", "owner_status", ed);
+  const status = await call("owner_status", T.owner);
+  ok(
+    status.rebuilds.some((r) => r.title === "Spring gathering" && r.status === "success") &&
+      Array.isArray(status.items),
+    "owners see website updates and backups",
+  );
+  await su();
   await refused(
     "22023",
     "save_content",
@@ -1269,10 +1335,29 @@ export async function runFoundationTests(db, assert) {
     "list filters by kind and text",
   );
   ok(!("updated_by" in listed.items[0]), "staff ids are not exposed");
+  const states = ["draft", "submitted", "waiting", "live", "failed", "archived"];
+  const byState = {};
+  for (const state of states)
+    byState[state] = (await call("list_content", ed, "event", "", 1, state)).items.map((r) => r.id);
+  const every = await call("list_content", ed, "event", "", 1, null);
+  eq(
+    Object.values(byState).flat().sort(),
+    every.items.map((r) => r.id).sort(),
+    "every record has exactly one state",
+  );
+  ok(byState.waiting.includes(draft.id), "an archived record waits until it has left the website");
+  const spring = await one("select slug from app.content where id = $1", [draft.id]);
+  eq(
+    (await call("list_content", ed, "event", spring.slug, 1, null)).items[0].slug,
+    spring.slug,
+    "an exact address is listed first",
+  );
+  eq((await call("list_content", ed, "article", "spring", 1, null)).total, 0, "kind still applies");
   ok(
     (await call("list_media", ed)).items.some((m) => m.id === mediaId),
     "media listed",
   );
+  await fails("22023", "select app.list_content($1, 'event', '', 1, 'public')", [ed]);
   await as("app_publisher");
   await fails("42501", "select app.list_content('x', null, '', 1)");
 

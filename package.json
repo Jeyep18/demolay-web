@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/prerender.mjs && node scripts/prepare-static.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
+    "preview:admin": "vite --config preview/vite.config.mjs",
     "lint": "eslint .",
     "test:neon": "node scripts/test-neon-schema.mjs",
     "test:neon:pg": "node scripts/test-neon-postgres.mjs",

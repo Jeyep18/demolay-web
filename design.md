@@ -37,11 +37,24 @@ Reserve brand gold `#d9bd7b` for highlights on suitable backgrounds. Check contr
 
 [Admin styles](src/admin.css) define a light workspace with navy `#173653`, gold `#d3b66b`, ink `#172b3a`, muted text `#536474`, borders `#d9e0e6`, white surfaces and a `#f4f6f8` background. Reuse the scoped admin variables. Body type is DM Sans 15px/1.6. Headings use weight 600 and line height 1.25.
 
+The people who use these screens are often young and new to being an admin. Aim for the least they have to read.
+
+- **One screen, one job.** Use few headings and one main action. Put rare or serious actions, such as archiving or stopping access, in a closed section at the bottom.
+- **One person can finish.** Anyone with permission can go from writing to publishing without handing over. Never make a second person a hidden requirement.
+- **Lists** are rows that open a record, with its status in words. Do not use tables that scroll sideways. Add search only where a list can grow.
+- **Writing** uses one editor for every kind of page: [StoryEditor](src/components/admin/content/StoryEditor.tsx), then [ReviewScreen](src/components/admin/content/ReviewScreen.tsx). Add a field to [content-data](src/components/admin/content/content-data.ts) before building a new form. Ask only for what the website shows, and say where it appears.
+- **Status** has one vocabulary, in [status](src/components/admin/status.ts). Say “Live” only after a recorded website update.
+- **Errors** appear beside the field and in a linked list at the top. A refused save never clears what was typed.
+- **Words** are everyday ones. Say “web address”, “What does it show?” and “Stop their access”, not slug, alternative text or deactivate.
+- **Addresses** in the browser hold a section and a record id only, never a name, email or text.
+
+Try every change in the local preview (`npm run preview:admin`), then with the [ten-minute trial](docs/admin-trial-checklist.md).
+
 Keep desktop sidebar and compact navigation patterns. Order fields by task, show required and optional inputs clearly, and keep one primary action per step. Preserve input on errors. Explain conflicts and show when a save, approval or publication succeeded. Keep destructive actions separate. Show permission and session failures without exposing confidential data.
 
 ## Finance extensions
 
-Use the current [transparency overview](src/routes/transparency.index.tsx), [project detail](src/routes/transparency.$slug.tsx) and [finance editor](src/components/admin/FinanceManager.tsx) as starting points. Apply these rules to new work.
+Use the current [transparency overview](src/routes/transparency.index.tsx), [project detail](src/routes/transparency.$slug.tsx) and [staff finances](src/components/admin/finance/FinanceManager.tsx) as starting points. Apply these rules to new work.
 
 - Lead with the reporting period, verification date and balances. Separate proposed budget, approved allocation, actual spend and cash available. Use the shared [peso formatter](src/lib/finance.ts), tabular numerals and aligned amount columns.
 - Show project purpose, approved officer attribution, itemized spending and variance in that order. Pair charts with exact amounts in accessible tables. Keep period and column labels visible on narrow screens.

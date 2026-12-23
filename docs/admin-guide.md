@@ -2,7 +2,7 @@
 
 Naga City Chapter No. 120 · International Order of DeMolay
 
-For editors, finance staff and owners · Updated 22 December 2026
+For editors, finance staff and owners · Updated 23 December 2026
 
 This guide describes the current admin interface. The website is live, publishing runs once a day and encrypted backups run daily. Do not use real records for practice, and remember that a published change appears publicly only after the next website rebuild.
 
@@ -11,8 +11,8 @@ This guide describes the current admin interface. The website is live, publishin
 1. Open [Chapter administration](https://naga-demolay-web.jeyep.workers.dev/admin).
 2. Choose **Continue with Google**, using the exact email invited by the owner.
 3. Set up your own authenticator if prompted, then enter its current six-digit code and choose **Verify code**.
-4. Open the section you need from the sidebar. On a phone, use **Open navigation**.
-5. Save your draft, preview it, and submit it for owner approval.
+4. Open the section you need from the sidebar. On a phone, choose **Menu** first.
+5. Write an event or article, choose **Save and review**, read it through, then submit it. An owner can publish it on the same screen.
 6. Choose **Sign out** when finished, especially on a shared computer.
 
 ## 1. Your account and permissions
@@ -20,8 +20,8 @@ This guide describes the current admin interface. The website is live, publishin
 | Role               | What you can do                                                                                                                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Editor             | Prepare and edit drafts, upload images, preview saved content, and submit content for approval.                                                    |
-| Treasurer          | A finance duty added to an account: record entries, attach receipts, add projects, propose budgets, record reconciliations and prepare reports.    |
-| Financial reviewer | A finance duty added to an account: verify or reject entries, and approve budgets, reconciliations and reports prepared by someone else.           |
+| Treasurer          | A finance duty added to an account: record money, attach receipts, add projects, set budgets, check the balance and prepare reports.               |
+| Financial reviewer | A finance duty added to an account: confirm or reject records, and approve budgets, balance checks and reports.                                    |
 | Owner              | All of the above, plus publish or archive content, open and close terms, withdraw reports, manage staff, publish policies, and view backup status. |
 
 An editor will not see owner-only controls, and sees **Finances** only with a finance duty. Being invited does not give access to the chapter's Google Drive, GitHub, Cloudflare or Neon dashboards.
@@ -30,132 +30,138 @@ An editor will not see owner-only controls, and sees **Finances** only with a fi
 
 The setup key is shown only once. If you did not finish, choose **Set up authenticator** again; it replaces the unfinished key.
 
-**Later sign-ins:** enter the code from that same authenticator. For owner actions, use **Verify authenticator** near the top of the workspace shortly before publishing or changing staff. Sensitive actions require verification within the last five minutes.
+**Later sign-ins:** enter the code from that same authenticator. Publishing, archiving and staff changes need a code from the last five minutes. The admin asks for one when it is needed and then continues.
 
 If you lose your authenticator, contact an owner through an established channel. They can choose **Reset authenticator** beside your name in **Staff**, and you set up a new one at your next sign-in. Owners cannot reset their own, so the chapter should keep two active owners. Do not share another person's account or ask them to send you their code.
 
 ## 2. Find the right section
 
-| Section                              | Use it for                                                                                     |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Overview                             | A reminder of the editing and approval workflow.                                               |
-| Events                               | Announcements and reports about chapter activities.                                            |
-| Articles                             | Journal articles and written updates.                                                          |
-| History & officers                   | Timeline entries and officer profiles. Choose the appropriate content type within the section. |
-| Finances — finance duties and owners | The ledger, projects and budgets, reconciliations, term reports, terms and accounts.           |
-| Media                                | Uploading images and viewing the private image library.                                        |
-| Chapter settings                     | Editable text for the home, chapter, contact and history-introduction pages.                   |
-| Staff — owner only                   | Invite staff, change roles or suspend access.                                                  |
-| Policies — owner only                | Prepare and publish privacy, cookies and terms pages.                                          |
-| Backups — owner only                 | Recorded backup results and website rebuild status.                                            |
+| Section                              | Use it for                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| Home                                 | What needs you now, and shortcuts to create an event, article or expense.          |
+| Events                               | Announcements and reports about chapter activities.                                |
+| Articles                             | Journal articles and written updates.                                              |
+| History                              | Timeline entries.                                                                  |
+| Past Master Councilors               | Who led each term.                                                                 |
+| Photos                               | Uploading images and viewing the private image library.                            |
+| Page text                            | Editable text for the home, chapter, contact and history-introduction pages.       |
+| Finances — finance duties and owners | Money in and out, projects and budgets, balance checks, term reports and settings. |
+| Staff — owner only                   | Invite staff, change roles or suspend access.                                      |
+| Policies — owner only                | Prepare privacy, cookies and terms texts. They do not change the website yet.      |
+| Website updates and backups — owner  | Whether approved changes reached the website, and recorded backups.                |
 
-Use **Search** in a content list to find a record, then **Open** to edit it. **Previous** and **Next** move between result pages. An empty list means there are no matching records; it is not a malfunction.
+Use **Search** to find a record by its title or address, and **Show** to see only drafts, records awaiting approval, and so on. Choose a row to open it. Drafts open for writing; everything else opens as visitors will see it, with **Edit** at the top.
 
 ## 3. Create an event or article
 
-1. Open **Events** or **Articles**, then choose its **Create** button.
-2. Enter the **Title** and **URL slug**. A slug is the final part of the public address: `chapter-service-day` would appear after `/events/` or `/articles/`. Use lowercase words separated by hyphens. Choose it carefully and avoid changing an established address without discussing existing links with the owner.
-3. Complete the labelled fields. Events include the date, time, venue, host, project lead, summary and event state. Articles include the publication date, article category and excerpt.
-4. Add the main text. Separate paragraphs with a blank line where the form requests paragraphs. For a longer story, use **Add story section** and fill in its heading, anchor and paragraphs. An anchor is a short section label such as `what-happened`; keep each one distinct within the story. Use plain text, without HTML, scripts or pasted embed code.
-5. Choose uploaded images and arrange them. The first selected image is the cover. **Move earlier** and **Move later** change their order; **Remove selection** detaches an image from this draft.
-6. Choose **Save draft** and wait for the confirmation.
-7. Choose **Preview saved draft** and review the text, image order, dates and spelling.
-8. Choose **Submit for approval**, then tell the owner which record is ready. Submission records the status; do not assume it sends an email notification.
+1. Choose **Create event** or **Create article** on Home or in the section.
+2. Fill in **Basics**. The web address is made from the title. If another page already uses it, the year is added. **Edit web address** lets you write your own. It is fixed once the page has been approved, so links keep working.
+3. Write the **Story**. Leave a blank line between paragraphs. An event story can have several parts, each with a heading. Use plain text, without HTML or pasted embed code.
+4. Add **Photos**: **Upload a photo** or **Choose from library**. The first photo is the cover. The arrows change the order, and the cross takes a photo off this page without deleting it.
+5. Choose **Save and review**. If something is missing, a list at the top links to each field. Nothing you typed is lost.
+6. Read the page as visitors will see it. Choose **Edit** to correct something.
+7. Choose **Submit for approval**. The admin does not send emails, so tell an owner if it is urgent.
 
-Only the saved version appears in the preview. If you make another change, save and preview again before submitting. A draft is not automatically saved as you type.
+**Save draft** keeps your work so you can finish later. All fields marked * are needed even for a draft. The admin does not save while you type.
 
-An event's state describes what actually happened. A date passing does not automatically turn an event into a completed activity.
+**Has it happened?** describes what actually took place. An event does not become completed because its date has passed.
 
 ## 4. Owner review and publication
 
-1. Open the submitted record and inspect its saved preview.
-2. Check the facts, names, consent, image rights and related reporting term.
-3. Choose **Verify authenticator** and verify again if needed.
-4. Enter a meaningful **Publication / archive reason** of at least 5 characters, such as “Reviewed event details and approved photographs.”
-5. Choose **Approve and publish**.
-6. In **Backups → Website updates**, check whether the update is waiting, failed or **Live**. After a successful rebuild, open the public page and confirm the result.
+1. Open the record from **To do** on Home.
+2. Read the preview. Check the facts, names, consent and photo permissions.
+3. Under the preview, answer **What did you check?** in at least 5 characters, such as “Reviewed event details and approved photographs.” This is kept in the private records.
+4. Choose **Approve and publish**, and enter your authenticator code if asked.
 
-**Approval and a live website update are separate steps.** The published data must be rebuilt and deployed before public pages change. The rebuild runs once a day at about **12:17 AM, Philippine time**, and the technical operator can run it sooner. Until it succeeds, approved changes stay pending.
+An owner can also publish their own draft this way, in one go. **Leave it for another owner** submits it without publishing.
 
-| Status or message                    | Meaning                                                                             |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| Draft                                | Saved privately for editing.                                                        |
-| Submitted                            | Waiting for owner review.                                                           |
-| Published / approved for publication | The owner approved this revision; the website may still be waiting for a rebuild.   |
-| Waiting for website rebuild          | The public update has not completed.                                                |
-| Live                                 | A successful deployment was recorded.                                               |
-| Rebuild failed                       | Contact the owner or technical operator to investigate and retry.                   |
-| Archived                             | Withdrawn from current publication; public pages change after a successful rebuild. |
+**Approval and a live website update are separate steps.** The website is updated once a day at about **12:17 AM, Philippine time**, and the technical operator can do it sooner. Until it succeeds, approved changes are not public.
+
+| Status                               | Meaning                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Draft                                | Saved privately for editing.                                                                   |
+| Awaiting approval                    | Submitted. An owner checks it next.                                                            |
+| Approved, waiting for website update | Approved, but not public yet.                                                                  |
+| Live                                 | A successful website update was recorded after the approval.                                   |
+| Website update failed                | Approved, but not public yet. It retries daily. Tell the technical operator if it fails again. |
+| Archived, removal waiting            | Withdrawn, but still public until the next successful website update.                          |
+| Archived                             | Withdrawn and no longer on the website, or a draft that was put away.                          |
 
 ## 5. Edit or withdraw existing content
 
-Open the existing record, make changes, and repeat **Save draft → Preview saved draft → Submit for approval → owner approval**. The previous published version remains live while its replacement is being prepared.
+Open the record, choose **Edit**, make your changes, then review and submit as before. The approved version stays public while its replacement is prepared.
 
-An owner can withdraw a record by entering a reason, selecting **Archive**, and confirming. This retains its history. The page and any images used only by it leave the website at the next successful rebuild. Images still used by other published records remain available. Copies already downloaded by visitors cannot be recalled.
+An owner can withdraw a page with **Remove from the website** at the bottom of the review screen: give a reason, choose **Archive** and confirm. The record is kept. The page, and any photos used only by it, leave the website at the next successful update. Copies already downloaded by visitors cannot be recalled.
 
-If you see an editing conflict, another saved revision has changed since you opened the record. Copy your unsaved text somewhere private, reopen the latest record, and reconcile the changes with the other editor. Do not repeatedly submit an outdated version.
+If someone else saved a change after you opened the record, your save is refused and your text stays on screen. Open their version in a new tab, copy what you need, then choose **Load their version here** and add your changes again.
 
 ## 6. Upload and use photographs
 
-1. Open **Media** and choose an **Image file**.
-2. Use JPEG, PNG or WebP, up to **5 MiB** and **20 megapixels**. If a large or unusual image is rejected, export a smaller normal JPEG/WebP and retry. SVG, HTML and executable files are not accepted.
-3. Enter **Alternative text**: briefly explain what the image shows to someone who cannot see it. Example: “Chapter members arranging books at a community reading activity.”
+Photos are usually added while writing a page, with **Upload a photo**. To add one to the library first:
+
+1. Open **Photos** and choose **Upload a photo**.
+2. Choose a JPEG, PNG or WebP photo. One over 5 MB or 20 megapixels is made smaller for you. The website keeps only that smaller copy, so keep the original yourself.
+3. Under **What does it show?**, describe the photo for someone who cannot see it. Example: “Chapter members arranging books at a community reading activity.”
 4. Add a **Caption** if a visible explanation is useful.
-5. Confirm the chapter has permission to publish the image, including any required consent.
-6. Choose **Upload privately** and wait for confirmation.
-7. Return to your draft and select the image there.
+5. Tick the box only if the chapter has permission to publish the photo, including consent where needed.
+6. Choose **Upload**. In your page, use **Choose from library**.
 
 Uploading does not publish a photograph. Originals and pending images remain private; approved display copies become public through the content publication process. To replace a photograph, upload a new image, replace the draft's selection, and submit the revised content for approval. The library currently displays uploaded images; do not expect a general delete or image-metadata editing screen.
 
-## 7. History, officers, settings and policies
+## 7. History, Past Master Councilors, page text and policies
 
-**History:** add the year or period, timeline label, short introduction and supporting text. Use verified dates and facts.
+These work like events and articles: write, choose **Save and review**, read it, then submit. An owner approves it on the same screen.
 
-**Officers:** enter the officer's name, term, related event address, summary and reflection. The term is plain text, such as `2026–2027 term`. The related event address is its slug only, such as `officer-installation`, rather than the full website URL.
+**History:** add a title, the year or period, a short label and what happened. Use verified dates and facts. The website shows its original timeline until the first entry here goes live. After that it shows only the entries here, so prepare the whole timeline before approving the first one.
 
-**Chapter settings:** select the intended page from **URL slug**: `home`, `chapter`, `contact` or `history-intro`. Edit an existing record for that page when one exists. This edits supported text content; it is not a general page-layout designer.
+**Past Master Councilors:** add who led each term: name, term, an event from that term, what happened and a lesson. Choose the event from the list. It must be approved before this can be published.
 
-**Policies:** owners select `privacy`, `cookies` or `terms`. Review notices with the chapter's responsible person before publishing. Publishing follows the same saved-draft, preview, submission and owner-approval process as other content.
+**Page text:** choose the page to change. The top of the screen says where the text appears. This changes the text only, not the layout.
+
+**Policies:** owners can prepare the privacy, cookies and terms texts here. **Approving one does not change the website yet.** The technical operator still edits those public pages. Review the wording with the chapter's responsible person first.
 
 ## 8. Keep the financial records
 
-**Finances** is a running ledger. Entries are recorded as they happen, and only entries verified by a reviewer count toward balances and reports. While **Independent review** is on, nobody can review or approve their own finance records, so two people must take part.
+**Finances** has three parts: **Money in and out**, **Projects** and **End of term**. Only records that are confirmed count in the balance and in public reports.
 
-**Set up (owner, once):** in **Terms and accounts**, add the chapter's account, then open the first term with its label, start date and verified opening balance from the account statement. Later terms carry the balance forward.
+**Who confirms records.** An owner chooses this under **Settings**. When **A second person must confirm every record** is on, nobody can confirm their own record. When it is off, an owner, or one person who holds both finance duties, records and confirms in one step. Every action stays in the history with the account that did it.
 
-**During the term**
+**Set up (owner, once):** under **Settings**, add where the chapter keeps its money, such as cash on hand and GCash. Then start the first term under **End of term** with the total amount the chapter has.
 
-1. The treasurer adds projects under **Projects** and proposes each budget. A reviewer approves it.
-2. The treasurer records each income or expense under **Ledger**, then attaches the receipt (PDF, JPEG, PNG or WebP, up to 10 MiB).
-3. A reviewer checks the entry and receipt, then chooses **Verify**, or **Reject** with a reason.
-4. Entries are not edited or deleted. Correct a verified entry with a **Reversal** or **Refund**, then record the right entry.
+**Record an expense**
 
-**At the end of the term**
+1. Choose **Record expense**.
+2. Enter the amount, what it was for and the project, if there is one. You can add a new project in the same form.
+3. Choose where it was paid from, add a photo of the receipt and choose **Save expense**.
 
-1. Review every entry.
-2. Under **Reconciliation**, the treasurer records the account statement balance on the term's end date. It must match the ledger. A reviewer chooses **Mark reviewed**.
-3. An owner closes the term under **Terms and accounts**. A closed term and its entries cannot change.
-4. Under **Reports**, the treasurer chooses **Prepare report**. A different reviewer checks it and chooses **Approve for publication**.
-5. The report becomes public after the next website rebuild.
+**Record income** works the same way. Moving money between cash and GCash does not change the total, so it does not need a record.
 
-Enter pesos with up to two decimal places and **without commas**: use `1250.50`, not `1,250.50`. Public reports show approved, verified entries only. Receipts and account details stay private, but entry descriptions in a published report are public, so leave personal details out of them.
+**Fix a mistake.** Confirmed records are never edited or deleted. Open the record, choose **Fix a mistake** and say what is wrong. The old record is cancelled and you can record it again correctly. Use **Some money came back** for a refund.
 
-To correct a published report, prepare a corrected version with a reason. An owner can also withdraw a published report.
+**Projects** show the budget, what was spent and what is left. Open a project to set its budget or record an expense for it.
+
+**Check the balance** about once a month. Count the cash, look up the GCash balance and enter both. The screen compares the total with the records and lists what to look for when they differ.
+
+**End of term.** Follow the four steps on the screen: confirm every record, check the balance on the last day, close the term, then publish the report. A closed term cannot change. Read every line of the report before approving it, because it becomes public with the next website update. Receipts and account details stay private.
+
+To correct a published report, choose **Make a corrected version** and give the reason. An owner can also take a report off the website.
 
 ## 9. Manage staff — owners only
 
-1. Open **Staff**.
-2. Enter the person's exact **Google account email**.
-3. Choose **Editor** for content preparation, or **Owner** only when they should also publish and control staff access.
-4. Under **Financial responsibilities**, tick **Treasurer** or **Financial reviewer** if they have that duty. Give the two duties to different people. Owners already have both.
-5. Keep **Active membership** ticked and choose **Save staff access**. Verify your authenticator first if required.
-6. Send the person the admin link yourself. They sign in with their own account and enroll their own authenticator. Do not assume saving an invitation emails them automatically.
+**Add someone**
 
-To update access, choose **Edit** beside their email, adjust the role, duties or **Active membership** setting, and save. Turning off **Active membership** suspends CMS access, including with an existing sign-in token. The final active owner cannot be removed through this screen.
+1. Open **Staff** and choose **Add a person**.
+2. Enter the exact email of their Google account.
+3. Choose **Editor**, or **Owner** only when they should also approve pages and decide who has access.
+4. For an editor who handles money, tick **Treasurer**, **Financial reviewer** or both. One person can do both jobs if **Finances → Settings** does not require a second person.
+5. Choose **Add person**, and enter your authenticator code if asked.
+6. Send them the admin link yourself. The admin does not send emails. They sign in with their own account and set up their own authenticator.
+
+**Change something:** choose the person in the list. There you can change what they do, reset a lost authenticator, or choose **Stop their access**. Stopping access works at once, also when they are signed in. Their past work stays in the records, and you can give access back later. The chapter always keeps at least one owner.
 
 ## 10. Check backups — owners only
 
-Open **Backups** and choose **Refresh status**. This page shows recorded results; it does not run a backup or restore the website.
+Open **Website updates and backups** and choose **Refresh status**. This page shows recorded results; it does not run a backup or restore the website.
 
 A missing success record, failed run or a backup older than **30 hours** needs attention from the technical operator. Backups run at approximately **3:17 AM, Philippine time**, with 30 days of retained recovery points. Work done after the latest backup is not protected until the next one.
 
@@ -163,17 +169,17 @@ The first restore test passed on 22 December 2026. The owner repeats it every th
 
 ## 11. Common problems
 
-| Problem                                 | What to do                                                                                                                                                         |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Google sign-in is refused               | Check you selected the exact invited email. Ask the owner to confirm your record is Active.                                                                        |
-| Authenticator code fails                | Use a fresh code for this chapter account. Check your phone's automatic date/time setting and retry. Never send the code in chat.                                  |
-| A publish or staff action is refused    | Owners should use Verify authenticator and retry within five minutes. Editors need an owner to perform these actions.                                              |
-| Save or submit button is disabled       | Complete required fields, wait for an operation to finish, save changes, and preview the saved version where required.                                             |
-| A field shows an error                  | Correct the indicated value and retry. Do not replace a real value with invented information just to pass validation.                                              |
-| Session expired                         | Copy unsaved text privately before signing in again. Sessions have a 30-minute inactivity limit and an eight-hour maximum lifetime.                                |
-| Upload fails                            | Check the file type, size, dimensions, alternative text and rights confirmation. Retry with a smaller exported image; repeated attempts may hit a temporary limit. |
-| Saved changes do not appear publicly    | Check whether the record was submitted, approved and successfully rebuilt. Saving alone does not publish.                                                          |
-| Service unavailable or repeated failure | Keep a private copy of unsaved work. Tell the owner which screen, action, message and time were involved. Share no passwords, setup keys or codes.                 |
+| Problem                                 | What to do                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google sign-in is refused               | Check you selected the exact invited email. Ask an owner to check that you have access.                                                            |
+| Authenticator code fails                | Use a fresh code for this chapter account. Check your phone's automatic date/time setting and retry. Never send the code in chat.                  |
+| A publish or staff action is refused    | Owners should enter a fresh authenticator code when asked and try again. Editors need an owner to perform these actions.                           |
+| The page was not saved                  | Read the list at the top. Each line links to the field that needs attention. Your text stays on screen.                                            |
+| A field shows an error                  | Correct the indicated value and retry. Do not replace a real value with invented information just to pass validation.                              |
+| Session expired                         | Copy unsaved text privately before signing in again. Sessions have a 30-minute inactivity limit and an eight-hour maximum lifetime.                |
+| Upload fails                            | Use a JPEG, PNG or WebP photo and fill in the marked fields. You can add up to 30 photos an hour.                                                  |
+| Saved changes do not appear publicly    | Check whether the record was submitted, approved and successfully rebuilt. Saving alone does not publish.                                          |
+| Service unavailable or repeated failure | Keep a private copy of unsaved work. Tell the owner which screen, action, message and time were involved. Share no passwords, setup keys or codes. |
 
 ## Before you finish
 
