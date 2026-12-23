@@ -542,6 +542,11 @@ test(
 
     // Closing blocks a waiting progress report; the live one stays until the final report.
     const waiting = await prepare();
+    const onHome = async () => {
+      const { rows } = await sql("select app.work_summary($1) as work", [tokens.owner]);
+      return rows[0].work.finance.items.some((item) => item.id === waiting.id);
+    };
+    assert.equal(await onHome(), true, "Home asks an owner to review it");
     const reconciliation = await ok("treasurer", api("reconciliation"), {
       termId: term.id,
       asOf: "2026-12-31",
@@ -550,6 +555,7 @@ test(
     await ok("reviewer", api("reconciliation/review"), { id: reconciliation.id });
     await ok("owner", api("term/close"), { termId: term.id, endsOn: "2026-12-31" });
     assert.equal((await approve(waiting.id)).status, 400);
+    assert.equal(await onHome(), false, "Home does not ask for a review that is refused");
     assert.ok((await live()).as_of, "still shown as progress");
     const final = await prepare();
     await publish(final.id);

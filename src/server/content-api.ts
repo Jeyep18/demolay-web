@@ -69,6 +69,9 @@ export function stripWebpMetadata(data: Uint8Array): Uint8Array<ArrayBuffer> {
 
 const pageSchema = z.coerce.number().int().min(1).max(10000);
 const idSchema = z.string().uuid();
+const stateSchema = z
+  .enum(["draft", "submitted", "waiting", "live", "failed", "archived"])
+  .nullable();
 
 export function contentRoutes(env: ContentEnv): StaffRoute[] {
   const bindings = () => {
@@ -88,8 +91,20 @@ export function contentRoutes(env: ContentEnv): StaffRoute[] {
               contentKindSchema.parse(url.searchParams.get("kind") ?? "event"),
               (url.searchParams.get("q") ?? "").slice(0, 100),
               pageSchema.parse(url.searchParams.get("page") ?? 1),
+              stateSchema.parse(url.searchParams.get("state") || null),
             ),
           );
+        if (path === "/api/admin/content/item") {
+          const record = await call(
+            "get_content",
+            token,
+            idSchema.parse(url.searchParams.get("id")),
+          );
+          if (!record) throw new HttpError(404, "Record not found.");
+          return json(record);
+        }
+        if (path === "/api/admin/work") return json(await call("work_summary", token));
+        if (path === "/api/admin/backups") return json(await call("owner_status", token));
         if (path === "/api/admin/media") return json(await call("list_media", token));
         if (path === "/api/admin/media/preview") {
           const key = (await call(

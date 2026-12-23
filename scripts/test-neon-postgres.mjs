@@ -16,7 +16,7 @@ try {
   const migrations = (
     await setup.owner.query("select count(*)::int as n from ops.schema_migration")
   ).rows[0].n;
-  assert.equal(migrations, 14, "all migrations applied over node-postgres");
+  assert.equal(migrations, 15, "all migrations applied over node-postgres");
   const count = await runConcurrencyTests(setup, assert);
   console.log(`Real PostgreSQL: migrations applied; ${count} concurrency assertions passed.`);
 } catch (error) {

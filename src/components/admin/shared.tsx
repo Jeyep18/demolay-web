@@ -1,8 +1,15 @@
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { moveSelectedImage } from "./media-order";
+import type { Tone } from "./status";
 
 export type Session = {
   configured: boolean;
@@ -13,6 +20,7 @@ export type Session = {
   aal: string;
   csrfToken: string;
   mfa_enrolled?: boolean;
+  mfa_verified_at?: string | null;
   capabilities?: string[];
 };
 export type Api = <T>(path: string, body?: unknown) => Promise<T>;
@@ -27,6 +35,11 @@ export type Content = {
   version: number;
   status: "draft" | "submitted" | "published" | "archived";
   updated_at: string;
+  // About the public copy, which can differ from this working copy.
+  was_published?: boolean;
+  is_approved?: boolean;
+  update_state?: "waiting" | "failed" | "done" | null;
+  mine?: boolean;
 };
 export type Media = {
   id: string;
@@ -55,7 +68,8 @@ export function errorMessage(error: unknown) {
 export function apiMessage(status: number) {
   if (status === 401) return "Your session has expired. Sign in again to continue.";
   if (status === 403)
-    return "This action needs the appropriate role and a recent authenticator verification. Use Verify authenticator, then try again.";
+    return "Your account is not allowed to do this. Ask an owner if you need access.";
+  if (status === 404) return "This record could not be found. It may have a mistyped address.";
   if (status === 409)
     return "This record changed or conflicts with another record. Reload it before saving; keep a copy of your unsaved text.";
   if (status === 413)
@@ -74,16 +88,6 @@ export function itemsOf<T>(data: T[] | { items: T[] }): T[] {
 export function textValue(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
-export function paragraphs(value: string) {
-  return value
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
-export function paragraphText(value: unknown) {
-  return Array.isArray(value) ? value.filter((p) => typeof p === "string").join("\n\n") : "";
-}
-
 export function useRemote<T>(api: Api, path: string) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
@@ -128,6 +132,20 @@ export function useUnsaved(dirty: boolean) {
   }, [dirty]);
 }
 
+// Our dialogs open without a Radix trigger, so they have to be told where the focus came from.
+export function useReturnFocus() {
+  const opener = useRef<Element>(null);
+  return {
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      if (opener.current instanceof HTMLElement) opener.current.focus();
+    },
+  };
+}
+
 export function Notice({ error, children }: { error?: boolean; children: ReactNode }) {
   return (
     <div
@@ -137,6 +155,10 @@ export function Notice({ error, children }: { error?: boolean; children: ReactNo
       {children}
     </div>
   );
+}
+// Always words, with colour as a second cue.
+export function StatusLabel({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <span className={`admin-status is-${tone}`}>{children}</span>;
 }
 export function RemoteState({
   loading,
@@ -159,50 +181,87 @@ export function RemoteState({
   ) : null;
 }
 export function Field({
+  id: givenId,
   label,
   required,
   hint,
+  error,
   children,
 }: {
+  // Only needed when something else, such as an error summary, links to the control.
+  id?: string;
   label: string;
   required?: boolean;
   hint?: string;
-  children: (id: string) => ReactNode;
+  error?: string | undefined;
+  // The second argument links the control to its error message.
+  children: (
+    id: string,
+    state: { "aria-invalid"?: true; "aria-describedby"?: string },
+  ) => ReactNode;
 }) {
-  const id = useId();
+  const ownId = useId();
+  const id = givenId ?? ownId;
+  const described = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ");
   return (
     <div className="admin-field">
       <label htmlFor={id}>
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
-      {children(id)}
-      {hint && <p className="admin-help">{hint}</p>}
+      {children(id, {
+        ...(error && { "aria-invalid": true }),
+        ...(described && { "aria-describedby": described }),
+      })}
+      {error && (
+        <p className="admin-field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+      {hint && (
+        <p className="admin-help" id={`${id}-hint`}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
 export function TextField({
+  id: givenId,
   label,
   value,
   onChange,
   required = false,
   type = "text",
   hint,
+  error,
+  inputMode,
   maxLength = 500,
 }: {
+  id?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
   type?: string;
   hint?: string;
+  error?: string | undefined;
+  inputMode?: "decimal" | "numeric";
   maxLength?: number;
 }) {
   return (
-    <Field label={label} required={required} {...(hint ? { hint } : {})}>
-      {(id) => (
+    <Field
+      label={label}
+      required={required}
+      error={error}
+      {...(hint ? { hint } : {})}
+      {...(givenId ? { id: givenId } : {})}
+    >
+      {(id, state) => (
         <Input
           id={id}
+          {...state}
+          inputMode={inputMode}
           type={type}
           value={value}
           required={required}
@@ -211,130 +270,5 @@ export function TextField({
         />
       )}
     </Field>
-  );
-}
-export function ParagraphField({
-  label,
-  value,
-  onChange,
-  required = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-}) {
-  return (
-    <Field
-      label={label}
-      required={required}
-      hint="Separate paragraphs with a blank line. Plain text only."
-    >
-      {(id) => (
-        <Textarea
-          id={id}
-          rows={6}
-          value={value}
-          required={required}
-          maxLength={40000}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )}
-    </Field>
-  );
-}
-
-export function MediaChooser({
-  api,
-  selected,
-  onChange,
-}: {
-  api: Api;
-  selected: string[];
-  onChange: (ids: string[]) => void;
-}) {
-  const media = useRemote<Media[] | { items: Media[] }>(api, "/api/admin/media");
-  return (
-    <fieldset className="admin-media-picker">
-      <legend>Associated images</legend>
-      <p className="admin-help">
-        Upload images in Media first. Choose images below, then arrange their display order. The
-        first image is the cover photograph. Images remain private until approved for publication.
-      </p>
-      <RemoteState {...media} retry={media.reload} />
-      {media.data && itemsOf(media.data).length === 0 && <p>No images uploaded yet.</p>}
-      {selected.length > 0 && (
-        <div>
-          <h4>Selected image order</h4>
-          <ol aria-label="Selected image order">
-            {selected.map((id, index) => {
-              const image = media.data && itemsOf(media.data).find((item) => item.id === id);
-              const name = image ? image.caption || image.alt : "Image details unavailable";
-              return (
-                <li key={id}>
-                  <p>
-                    {index + 1}. {name}
-                    {index === 0 ? " · Cover photograph" : ""}
-                  </p>
-                  <div className="admin-actions">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={index === 0}
-                      aria-label={`Move image ${index + 1} earlier: ${name}`}
-                      onClick={() => onChange(moveSelectedImage(selected, index, -1))}
-                    >
-                      Move earlier
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={index === selected.length - 1}
-                      aria-label={`Move image ${index + 1} later: ${name}`}
-                      onClick={() => onChange(moveSelectedImage(selected, index, 1))}
-                    >
-                      Move later
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label={`Remove image ${index + 1}: ${name}`}
-                      onClick={() => onChange(selected.filter((item) => item !== id))}
-                    >
-                      Remove selection
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      )}
-      <div className="admin-image-grid">
-        {media.data &&
-          itemsOf(media.data).map((image) => (
-            <label className="admin-image-option" key={image.id}>
-              <input
-                type="checkbox"
-                checked={selected.includes(image.id)}
-                onChange={(event) =>
-                  onChange(
-                    event.target.checked
-                      ? [...selected, image.id]
-                      : selected.filter((id) => id !== image.id),
-                  )
-                }
-              />
-              <img
-                src={`/api/admin/media/preview?id=${encodeURIComponent(image.id)}`}
-                alt={image.alt}
-                loading="lazy"
-              />
-              <span>{image.caption || image.alt}</span>
-              <small>{image.status}</small>
-            </label>
-          ))}
-      </div>
-    </fieldset>
   );
 }

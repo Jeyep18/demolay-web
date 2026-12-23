@@ -3,17 +3,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { renderSVG } from "uqr";
 import { safeQrDataUri, totpSecret } from "./qr";
-import { type Api, Field, Notice, errorMessage } from "./shared";
+import { ApiError, type Api, Field, Notice, errorMessage } from "./shared";
 
 // One authenticator per person, enrolment state comes from the session.
 export function NeonMfaPanel({
   api,
   enrolled,
   verified,
+  compact = false,
 }: {
   api: Api;
   enrolled: boolean;
   verified: () => void;
+  // The surrounding dialog already says why a code is needed.
+  compact?: boolean;
 }) {
   const [setup, setSetup] = useState<{ qr: string | undefined; secret: string }>();
   const [code, setCode] = useState("");
@@ -46,18 +49,26 @@ export function NeonMfaPanel({
       verified();
     } catch (cause) {
       setCode("");
-      setError(errorMessage(cause));
+      const status = cause instanceof ApiError ? cause.status : 0;
+      setError(
+        status === 400
+          ? "That code is incorrect or has expired. Enter the newest code in your app."
+          : status === 403
+            ? "That code was already used. Wait for the next code in your app."
+            : errorMessage(cause),
+      );
     } finally {
       setBusy(false);
     }
   }
   return (
     <section className="admin-mfa">
-      <h2>Verify your authenticator</h2>
-      <p>
-        Administration requires a six-digit code from your authenticator app. Owners also verify
-        again before sensitive actions.
-      </p>
+      {!compact && (
+        <>
+          <h1>Verify your authenticator</h1>
+          <p>Enter the six-digit code from your authenticator app to finish signing in.</p>
+        </>
+      )}
       {error && <Notice error>{error}</Notice>}
       {!enrolled && !setup && (
         <>

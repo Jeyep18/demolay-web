@@ -1,170 +1,104 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { UploadDialog, group, nameOf } from "./content/PhotoPicker";
+import { photoUrl } from "./content/photo-upload.ts";
 import {
-  type Api,
-  type Media,
-  ApiError,
   Field,
   Notice,
   RemoteState,
-  TextField,
-  errorMessage,
+  itemsOf,
   useRemote,
   useUnsaved,
+  type Api,
+  type Media,
 } from "./shared";
 
 export function MediaManager({ api }: { api: Api }) {
   const list = useRemote<{ items: Media[] }>(api, "/api/admin/media");
-  const [file, setFile] = useState<File>();
-  const [alt, setAlt] = useState("");
-  const [caption, setCaption] = useState("");
-  const [rights, setRights] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  useUnsaved(!!file || !!alt || !!caption || rights);
-  async function upload(event: React.FormEvent) {
-    event.preventDefault();
-    if (!file) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      if (
-        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-        file.size > 5 * 1024 * 1024
-      )
-        throw new Error("Choose a JPEG, PNG or WebP image no larger than 5 MiB.");
-      const bitmap = await createImageBitmap(file);
-      const pixels = bitmap.width * bitmap.height;
-      bitmap.close();
-      if (pixels > 20_000_000) throw new Error("Choose an image no larger than 20 megapixels.");
-      const body = new FormData();
-      body.set("file", file);
-      body.set("alt", alt.trim());
-      body.set("caption", caption.trim());
-      body.set("rightsConfirmed", String(rights));
-      await api<Media>("/api/admin/media/upload", body);
-      setFile(undefined);
-      setAlt("");
-      setCaption("");
-      setRights(false);
-      if (input.current) input.current.value = "";
-      list.reload();
-      setNotice("Image uploaded privately. Associate it with a draft for owner approval.");
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? errorMessage(cause)
-          : cause instanceof Error && cause.message.startsWith("Choose")
-            ? cause.message
-            : "The image could not be uploaded. Check the file and your connection, then try again.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-  function clear() {
-    if (
-      (!file && !alt && !caption && !rights) ||
-      window.confirm("Discard these image upload details?")
-    ) {
-      setFile(undefined);
-      setAlt("");
-      setCaption("");
-      setRights(false);
-      if (input.current) input.current.value = "";
-    }
-  }
+  const [added, setAdded] = useState<Media[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(group);
+  useUnsaved(typing);
+  const photos = list.data
+    ? [...added, ...itemsOf(list.data).filter((photo) => !added.some((a) => a.id === photo.id))]
+    : [];
+  const wanted = query.trim().toLowerCase();
+  const found = photos.filter((photo) =>
+    `${photo.caption} ${photo.alt}`.toLowerCase().includes(wanted),
+  );
   return (
     <section>
       <div className="admin-section-heading">
         <div>
-          <h2>Media</h2>
-          <p>
-            Upload images you have permission to publish. Originals and pending images remain
-            private.
-          </p>
+          <h1 tabIndex={-1}>Photos</h1>
+          <p>Use these in events, articles and Past Master Councilors.</p>
         </div>
+        <Button type="button" onClick={() => setUploading(true)}>
+          <ImagePlus aria-hidden="true" />
+          Upload a photo
+        </Button>
       </div>
-      {error && <Notice error>{error}</Notice>}
-      {notice && <Notice>{notice}</Notice>}
-      <form onSubmit={upload} className="admin-upload">
-        <fieldset disabled={busy}>
-          <legend>Upload an image</legend>
-          <Field
-            label="Image file"
-            required
-            hint="JPEG, PNG or WebP · Up to 5 MiB and 20 megapixels."
-          >
-            {(id) => (
-              <Input
-                id={id}
-                ref={input}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                required
-                onChange={(event) => setFile(event.target.files?.[0])}
-              />
-            )}
-          </Field>
-          <div className="admin-form-grid">
-            <TextField
-              label="Alternative text"
-              value={alt}
-              required
-              maxLength={500}
-              onChange={setAlt}
-              hint="Describe the image for someone who cannot see it."
-            />
-            <TextField label="Caption" value={caption} maxLength={1000} onChange={setCaption} />
-          </div>
-          <label className="admin-check">
-            <input
-              type="checkbox"
-              required
-              checked={rights}
-              onChange={(event) => setRights(event.target.checked)}
-            />
-            I confirm the chapter has permission to publish this image, including any required
-            consent.
-          </label>
-          <div className="admin-actions">
-            <Button disabled={busy || !file || !rights || !alt.trim()} type="submit">
-              {busy ? "Uploading…" : "Upload privately"}
-            </Button>
-            <Button type="button" variant="outline" onClick={clear}>
-              Cancel
-            </Button>
-          </div>
-        </fieldset>
-      </form>
-      <h3>Image library</h3>
+      {added.length > 0 && (
+        <Notice>
+          Photo uploaded. It stays private until a page that uses it is approved. Add it to a page
+          with “Choose from library”.
+        </Notice>
+      )}
       <RemoteState {...list} retry={list.reload} />
       {list.data && (
         <>
-          <p>{list.data.items.length} images</p>
-          <div className="admin-image-grid">
-            {list.data.items.map((image) => (
-              <figure key={image.id}>
-                <img
-                  src={`/api/admin/media/preview?id=${encodeURIComponent(image.id)}`}
-                  alt={image.alt}
-                  loading="lazy"
+          {photos.length > group && (
+            <Field label="Search photos">
+              {(id) => (
+                <Input
+                  id={id}
+                  type="search"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setShown(group);
+                  }}
                 />
+              )}
+            </Field>
+          )}
+          {!found.length && (
+            <p>{photos.length ? "No photo matches that search." : "No photos uploaded yet."}</p>
+          )}
+          <div className="admin-image-grid">
+            {found.slice(0, shown).map((photo) => (
+              <figure key={photo.id}>
+                <img src={photoUrl(photo.id)} alt={photo.alt} loading="lazy" />
                 <figcaption>
-                  {image.caption || image.alt}
-                  <small>
-                    {image.width} × {image.height} · {image.status}
-                  </small>
+                  {nameOf(photo)}
+                  <small>{photo.status === "approved" ? "Approved with a page" : "Private"}</small>
                 </figcaption>
               </figure>
             ))}
           </div>
-          {!list.data.items.length && <p className="admin-empty">No images uploaded yet.</p>}
+          {found.length > shown && (
+            <Button type="button" variant="outline" onClick={() => setShown(shown + group)}>
+              Show {Math.min(group, found.length - shown)} more
+            </Button>
+          )}
         </>
+      )}
+      {uploading && (
+        <UploadDialog
+          api={api}
+          note="It stays private until a page that uses it is approved."
+          action="Upload"
+          onTyping={setTyping}
+          close={() => setUploading(false)}
+          uploaded={(photo) => {
+            setAdded((old) => [photo, ...old]);
+            setQuery("");
+          }}
+        />
       )}
     </section>
   );
