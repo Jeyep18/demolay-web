@@ -14,6 +14,7 @@ import chapterCss from "../home.css?url";
 import publicCss from "../public.css?url";
 import { ChapterThemeProvider } from "@/components/ChapterThemeProvider";
 import { chapterThemeInitialization } from "@/lib/chapter-theme";
+import { siteName } from "@/lib/visitor-site";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -86,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DeMolay Naga City Chapter No. 120" },
+      { title: siteName },
       {
         name: "description",
         content:

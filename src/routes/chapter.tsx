@@ -3,12 +3,12 @@ import { PublicPage, StoryHero } from "@/components/PublicPage";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { VirtueWheel } from "@/components/VirtueWheel";
 import { images, historyIntro, photos, settings } from "@/data/content";
-import { publicPageHead } from "@/lib/visitor-site";
+import { pageTitle, publicPageHead } from "@/lib/visitor-site";
 export const Route = createFileRoute("/chapter")({
   head: () =>
     publicPageHead({
       path: "/chapter",
-      title: "About the Chapter · Naga City Chapter No. 120",
+      title: pageTitle("About the Chapter"),
       description:
         "Get to know Naga City’s DeMolay chapter, its seven virtues, its adult advisors and its sponsoring Masonic lodge.",
       image: images.officers,

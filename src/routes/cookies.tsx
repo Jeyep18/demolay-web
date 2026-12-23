@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PolicyPage } from "@/components/PolicyPage";
+import { pageTitle } from "@/lib/visitor-site";
 
 export const Route = createFileRoute("/cookies")({
   head: () => ({
     meta: [
-      { title: "Cookies & Browser Storage · Naga City Chapter No. 120" },
+      { title: pageTitle("Cookies & Browser Storage") },
       {
         name: "description",
         content: "The site's theme storage, external requests and browser controls.",

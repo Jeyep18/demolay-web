@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { events, photos, reports } from "@/data/content";
 import { eventFinanceSummary, formatMoney, formatDate } from "@/lib/finance";
+import { pageTitle } from "@/lib/visitor-site";
 
 const reported = events
   .filter((event) => eventFinanceSummary(event.slug, reports))
@@ -24,7 +25,9 @@ export const Route = createFileRoute("/transparency/$slug")({
     return { event };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.event.title ?? "Report unavailable"} · Expense report` }],
+    meta: [
+      { title: pageTitle(`${loaderData?.event.title ?? "Report unavailable"} · Expense report`) },
+    ],
   }),
   notFoundComponent: () => (
     <PublicPage>

@@ -12,7 +12,7 @@ import {
 } from "@/data/content";
 import { formatDate } from "@/lib/finance";
 import { reportSlug } from "@/lib/report-period";
-import { publicPageHead } from "@/lib/visitor-site";
+import { pageTitle, publicPageHead } from "@/lib/visitor-site";
 import {
   Accordion,
   AccordionContent,
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/history")({
   head: () =>
     publicPageHead({
       path: "/history",
-      title: "Chapter History · Naga City Chapter No. 120",
+      title: pageTitle("Chapter History"),
       description:
         "Explore a milestone in Naga City Chapter No. 120 and the origins of the Order of DeMolay.",
     }),

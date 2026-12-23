@@ -2,20 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
 import { articles } from "@/data/content";
 import { formatDate } from "@/lib/finance";
-import { publicPageHead } from "@/lib/visitor-site";
+import { pageTitle, publicPageHead } from "@/lib/visitor-site";
 export const Route = createFileRoute("/articles/")({
   head: () =>
     articles.length > 0
       ? publicPageHead({
           path: "/articles",
-          title: "Journal · Naga City Chapter No. 120",
+          title: pageTitle("Journal"),
           description: "Chapter reflections on belonging, responsibility and service.",
         })
       : {
-          meta: [
-            { title: "Journal · Naga City Chapter No. 120" },
-            { name: "robots", content: "noindex, follow" },
-          ],
+          meta: [{ title: pageTitle("Journal") }, { name: "robots", content: "noindex, follow" }],
         },
   component: ArticlesIndex,
 });

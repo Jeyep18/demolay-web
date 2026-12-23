@@ -84,6 +84,18 @@ export async function verifyVisitor(request, expectedPages) {
         );
       pages.set(path, digest);
       assert.match(html, /<main id="main-content"/);
+      assert.match(html, /<title>[^<]*DeMolay[^<]*<\/title>/, `${path} title names DeMolay`);
+      const searchData = [
+        ...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+      ].map((match) => JSON.parse(match[1]));
+      const planned = events.find((e) => path === `/events/${e.slug}` && e.state === "planned");
+      if (path === "/")
+        assert.deepEqual(
+          searchData[0]?.["@graph"].map((item) => item["@type"]),
+          ["WebSite", "Organization"],
+        );
+      else if (planned) assert.equal(searchData[0]?.name, planned.title, path);
+      else assert.equal(searchData.length, 0, path);
       if (discovery.includes(path)) {
         assert.ok(
           html.includes(`<link rel="canonical" href="${visitorOrigin}${path}"`),

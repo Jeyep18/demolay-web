@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { pageTitle } from "@/lib/visitor-site";
 
 const slugs = reports.map((report) => report.slug);
 // ?term=<report slug>; ?year=2026&term=A keeps older links working.
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/transparency/")({
   },
   head: () => ({
     meta: [
-      { title: "Financial Transparency · Naga City Chapter No. 120" },
+      { title: pageTitle("Financial Transparency") },
       ...(reports.length === 0 ? [{ name: "robots", content: "noindex, follow" }] : []),
       {
         name: "description",
