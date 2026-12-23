@@ -9,11 +9,20 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { manilaDate } from "@/lib/chapter-events";
 import { formatDate } from "@/lib/finance";
 import { AdminLink } from "../navigation";
 import { Field, StatusLabel, TextField, useReturnFocus } from "../shared";
 import { BackLink, financeAt, useFinance } from "./context";
-import { closingChecks, kindLabels, parseAmount, peso, type Report } from "./finance-data.ts";
+import {
+  closingChecks,
+  isReplaced,
+  kindLabels,
+  parseAmount,
+  peso,
+  progressBlocked,
+  type Report,
+} from "./finance-data.ts";
 import { ReasonForm } from "./Money";
 import { focusFirstError } from "./RecordForm";
 
@@ -86,7 +95,10 @@ export function EndOfTerm() {
               <CloseTerm dates={[...new Set(checks.map((c) => c.as_of))]} />
             ))}
         </StepItem>
-        <StepItem title="Publish the report" done={latest?.publication === "published"}>
+        <StepItem
+          title="Publish the report"
+          done={closed && latest?.publication === "published" && !latest.payload.as_of}
+        >
           {closed ? (
             <Reports />
           ) : (
@@ -94,6 +106,7 @@ export function EndOfTerm() {
           )}
         </StepItem>
       </ol>
+      {!closed && <ProgressReports pending={pending} />}
       {closed && !openTerm && owner && <StartTerm />}
     </>
   );
@@ -165,20 +178,74 @@ const publication = {
   withdrawn: ["neutral", "Withdrawn"],
 } as const;
 
-function Reports() {
-  const { api, overview, term, canRecord, busy, run } = useFinance();
-  const latest = overview.reports[0];
-  const prepare = (reason: string | null) =>
+function usePrepare() {
+  const { api, term, run } = useFinance();
+  return (reason: string | null) =>
     run(
       [{ do: () => api("/api/admin/finance/report", { termId: term!.id, reason }) }],
       () => "Report prepared. Read it before you publish it.",
     );
+}
+
+function EarlierReports({ reports }: { reports: Report[] }) {
+  if (!reports.length) return null;
+  return (
+    <details className="admin-details">
+      <summary>Earlier versions ({reports.length})</summary>
+      {reports.map((r) => (
+        <ReportView key={r.id} report={r} latest={false} />
+      ))}
+    </details>
+  );
+}
+
+// Optional, so it stays closed until a prepared report needs reading.
+function ProgressReports({ pending }: { pending: number }) {
+  const { overview, term, canRecord, busy } = useFinance();
+  const prepare = usePrepare();
+  const [latest, ...earlier] = overview.reports;
+  const waiting = !!latest && !latest.approved;
+  const blocked = progressBlocked(term!, overview.entries, manilaDate());
+  return (
+    <details className="admin-details" key={latest?.id} open={waiting}>
+      <summary>Share progress so far (optional)</summary>
+      <p>
+        Shows the public what the chapter received and spent up to today, before the term ends.
+        {pending > 0 &&
+          ` ${pending === 1 ? "1 record is" : `${pending} records are`} not confirmed yet and will be left out.`}
+      </p>
+      {latest && <ReportView key={latest.id} report={latest} latest />}
+      {blocked ? (
+        <p>{blocked}</p>
+      ) : canRecord ? (
+        <div className="admin-actions">
+          <Button
+            variant={waiting ? "outline" : "default"}
+            disabled={busy}
+            onClick={() => void prepare(null)}
+          >
+            {busy ? "Preparing…" : latest ? "Prepare a newer report" : "Prepare progress report"}
+          </Button>
+        </div>
+      ) : (
+        !latest && <p>Someone who records finances prepares the report.</p>
+      )}
+      <EarlierReports reports={earlier} />
+    </details>
+  );
+}
+
+// For a closed term. Progress reports made before it closed count as earlier versions.
+function Reports() {
+  const { overview, canRecord, busy } = useFinance();
+  const prepare = usePrepare();
+  const latest = overview.reports[0]?.payload.as_of ? undefined : overview.reports[0];
   return (
     <>
       {!latest &&
         (canRecord ? (
           <Button disabled={busy} onClick={() => void prepare(null)}>
-            {busy ? "Preparing…" : "Prepare report"}
+            {busy ? "Preparing…" : "Prepare final report"}
           </Button>
         ) : (
           <p>Someone who records finances prepares the report.</p>
@@ -194,24 +261,27 @@ function Reports() {
           />
         </details>
       )}
-      {overview.reports.length > 1 && (
-        <details className="admin-details">
-          <summary>Earlier versions ({overview.reports.length - 1})</summary>
-          {overview.reports.slice(1).map((r) => (
-            <ReportView key={r.id} report={r} latest={false} />
-          ))}
-        </details>
-      )}
+      <EarlierReports reports={overview.reports.filter((r) => r !== latest)} />
     </>
   );
 }
 
 function ReportView({ report, latest }: { report: Report; latest: boolean }) {
-  const { api, owner, canConfirm, blocked, busy, run } = useFinance();
-  const { totals, income, expenses } = report.payload;
-  const [tone, label] = report.publication
-    ? publication[report.publication]
-    : (["action", report.approved ? "Approved" : "Not published yet"] as const);
+  const { api, overview, owner, canConfirm, blocked, busy, run } = useFinance();
+  const { totals, income, expenses, as_of: asOf } = report.payload;
+  const replaced = isReplaced(report, overview.reports);
+  const [tone, label] =
+    replaced && report.publication !== "withdrawn"
+      ? (["neutral", report.approved ? "Replaced by a newer report" : "Not used"] as const)
+      : report.publication
+        ? publication[report.publication]
+        : !latest && !report.approved
+          ? (["neutral", "Not used"] as const)
+          : (["action", report.approved ? "Approved" : "Not published yet"] as const);
+  // The database writes these two itself; only a reason typed by a person says something new.
+  const corrected =
+    !!report.correction_reason &&
+    !["Progress update", "Final report"].includes(report.correction_reason);
   const lines = [
     ...income.map((l) => ({ ...l, sign: "+" })),
     ...expenses.map((l) => ({ ...l, sign: "−" })),
@@ -219,9 +289,10 @@ function ReportView({ report, latest }: { report: Report; latest: boolean }) {
   return (
     <article className="admin-report">
       <h3>
-        {report.label}, version {report.version} <StatusLabel tone={tone}>{label}</StatusLabel>
+        {asOf ? `Progress on ${formatDate(asOf)}` : `Final report, version ${report.version}`}{" "}
+        <StatusLabel tone={tone}>{label}</StatusLabel>
       </h3>
-      {report.correction_reason && <p>Corrected: {report.correction_reason}</p>}
+      {corrected && <p>Corrected: {report.correction_reason}</p>}
       <dl className="admin-facts">
         <div>
           <dt>Started with</dt>
@@ -236,7 +307,7 @@ function ReportView({ report, latest }: { report: Report; latest: boolean }) {
           <dd>{peso(totals.expenses)}</dd>
         </div>
         <div>
-          <dt>Ended with</dt>
+          <dt>{asOf ? "Had that day" : "Ended with"}</dt>
           <dd>{peso(totals.closing)}</dd>
         </div>
       </dl>
@@ -287,9 +358,10 @@ function ReportView({ report, latest }: { report: Report; latest: boolean }) {
         ) : (
           <p>A second person has to approve this report before it is published.</p>
         ))}
-      {owner && report.publication === "published" && (
+      {owner && report.publication === "published" && !replaced && (
         <details className="admin-details">
           <summary>Take this report off the website</summary>
+          {asOf && <p>The term then shows no figures until a newer report is approved.</p>}
           <ReasonForm
             label="Why is it being taken down?"
             action="Withdraw report"

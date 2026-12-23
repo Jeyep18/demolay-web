@@ -108,8 +108,9 @@ declare v jsonb := app.require_staff(p_token); v_staff uuid := (v->>'id')::uuid;
           from fin.report r where r.approved_by is null and r.term_id is not null
             and not exists(select from fin.report n where n.label = r.label and n.version > r.version)
       ) w join fin.term t on t.id = w.term_id
-        -- A closed term accepts no more reviews except of its reports and reconciliations.
-        where t.status = 'open' or w.type in ('report','reconciliation')), '[]'),
+        -- A closed term accepts no more reviews except of its final reports and reconciliations.
+        where t.status = 'open' or w.type = 'reconciliation' or (w.type = 'report' and not exists(
+          select from fin.report p where p.id = w.id and p.payload ? 'as_of'))), '[]'),
       'reports', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'term_id', r.term_id,
           'title', r.label || ' · version ' || r.version, 'update_state', s.state, 'at', r.approved_at)
           order by r.approved_at desc) from fin.report r

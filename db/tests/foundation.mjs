@@ -1174,7 +1174,7 @@ export async function runFoundationTests(db, assert) {
   );
   await su();
 
-  // ---- Work summary, one record and update states (0014) ----
+  // ---- Work summary, one record and update states (0016) ----
   const work = async (token) => call("work_summary", token);
   const item = async (token, id) => (await work(token)).content.find((r) => r.id === id);
   const waiting = await item(ed, draft.id);

@@ -1178,3 +1178,8 @@ section > .admin-notice {
   font-size: 1.05rem;
   margin-top: 1.25rem;
 }
+/* Links inside a sentence have to look like links. */
+.admin-steps p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

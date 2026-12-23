@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   closingChecks,
+  isReplaced,
   parseAmount,
   peso,
+  progressBlocked,
   projectMoney,
   recordedBalance,
   uncorrected,
@@ -76,4 +78,26 @@ test("a term closes only on a confirmed check that equals its balance now", () =
     { reviewed: true, statement_centavos: 400 },
   ];
   assert.deepEqual(closingChecks(term, checks), [checks[0]]);
+});
+
+test("a newer report replaces the earlier ones, and a progress report never comes back", () => {
+  const report = (version, publication, as_of) => ({ version, publication, payload: { as_of } });
+  const progress = report(1, "published", "2026-08-01");
+  const final = report(1, "published");
+  for (const publication of ["pending", "published"]) {
+    assert.equal(isReplaced(progress, [report(2, publication), progress]), true);
+    assert.equal(isReplaced(final, [report(2, publication), final]), true);
+  }
+  assert.equal(isReplaced(progress, [report(2, "withdrawn"), progress]), true);
+  assert.equal(isReplaced(final, [report(2, "withdrawn"), final]), false);
+  assert.equal(isReplaced(progress, [report(2, null), progress]), false, "not approved yet");
+});
+
+test("progress is not shared before the term starts or past a future record", () => {
+  const term = { label: "Term A", starts_on: "2026-07-01" };
+  const later = entry({ entry_date: "2026-09-01" });
+  assert.match(progressBlocked(term, [], "2026-06-30"), /not started/);
+  assert.match(progressBlocked(term, [later], "2026-08-31"), /future/);
+  assert.equal(progressBlocked(term, [later], "2026-09-01"), undefined);
+  assert.equal(progressBlocked(term, [{ ...later, state: "pending" }], "2026-08-31"), undefined);
 });

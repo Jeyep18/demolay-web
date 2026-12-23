@@ -69,6 +69,8 @@ export type Report = {
   approved: boolean;
   publication: "pending" | "published" | "failed" | "withdrawn" | null;
   payload: {
+    // Set while the term was open: a progress report, with the date of its figures.
+    as_of?: string;
     totals: Totals;
     projects: { id: string; title: string; net_spent_centavos: number }[];
     income: Line[];
@@ -160,3 +162,22 @@ export const uncorrected = (entry: Entry, entries: Entry[]) =>
 // A checked balance that still equals the term's closing balance, so the term can close on its date.
 export const closingChecks = (term: Term, checks: Check[]) =>
   checks.filter((c) => c.reviewed && c.statement_centavos === term.totals.closing);
+
+// A later report takes the place of an earlier one on the website. A progress report also stays off
+// after a later one was withdrawn; an earlier final report comes back.
+export const isReplaced = (report: Report, reports: Report[]) =>
+  reports.some(
+    (later) =>
+      later.version > report.version &&
+      (later.publication === "published" ||
+        later.publication === "pending" ||
+        (!!report.payload.as_of && later.publication === "withdrawn")),
+  );
+
+// Why no progress report can be made today. The database refuses the same cases without saying why.
+export const progressBlocked = (term: Term, entries: Entry[], today: string) =>
+  term.starts_on > today
+    ? `${term.label} has not started yet.`
+    : entries.some((e) => e.state === "verified" && e.entry_date > today)
+      ? "A confirmed record has a date in the future. Wait for that date, or fix the record."
+      : undefined;
