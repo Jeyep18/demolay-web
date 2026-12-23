@@ -19,6 +19,7 @@ export function SiteFooter() {
           <nav className="public-footer-nav" aria-label="Footer navigation">
             <Link to="/chapter">About</Link>
             <Link to="/events">Events</Link>
+            <Link to="/transparency">Transparency</Link>
             <Link to="/history">History</Link>
             {articles.length > 0 && <Link to="/articles">Journal</Link>}
             <Link to="/contact">Explore membership</Link>

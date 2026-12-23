@@ -293,7 +293,12 @@ test(
     );
     const database = drive.files.get(result.manifest.database.fileId);
     const original = database.body;
-    database.body = Buffer.from(original.toString().replace(/"ciphertext":"./, '"ciphertext":"A'));
+    // Always a different character: the random ciphertext may already start with A.
+    database.body = Buffer.from(
+      original
+        .toString()
+        .replace(/("ciphertext":")(.)/, (_, key, first) => key + (first === "A" ? "B" : "A")),
+    );
     await assert.rejects(
       recoverNeon(drive, result.indexId, keys.privateKey, secret),
       /hash mismatch/,

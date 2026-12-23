@@ -7,7 +7,7 @@ import { unstable_dev } from "wrangler";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { installationEventSlug, manilaDate, sortChapterEvents } from "../src/lib/chapter-events.ts";
-import { formatMoney } from "../src/lib/finance.ts";
+import { closingLabel, formatMoney } from "../src/lib/finance.ts";
 
 const privateOrigin =
   /supabase\.co|\.neon\.tech|\.r2\.cloudflarestorage\.com|postgres(?:ql)?:\/\//i;
@@ -93,7 +93,11 @@ export async function verifyVisitor(request, expectedPages) {
       }
       if (path === "/") {
         assert.match(html, /<a\b[^>]*href="\/contact"[^>]*>Explore membership/);
-        assert.doesNotMatch(html, /<a\b[^>]*href="\/(transparency|admin)(?:["/?#])/);
+        assert.doesNotMatch(html, /<a\b[^>]*href="\/admin(?:["/?#])/);
+        const section = html.match(/<section[^>]*id="transparency".*?<\/section>/s)?.[0] ?? "";
+        assert.match(section, /href="\/transparency"/, "Homepage link to the financial reports");
+        const latest = published.reports.at(-1);
+        if (latest) assert.ok(section.includes(formatMoney(latest.totals.closing)), path);
         if (!hasJournal) assert.doesNotMatch(html, /<a\b[^>]*href="\/articles"/);
         for (const policy of policies)
           assert.ok(html.includes(`href="${policy}"`), `${policy} link`);
@@ -132,9 +136,12 @@ export async function verifyVisitor(request, expectedPages) {
       if (report) {
         assert.ok(html.includes(`<h2>${report.label}</h2>`), path);
         assert.ok(
-          html.includes(`Closing balance <strong>${formatMoney(report.totals.closing)}</strong>`),
+          html.includes(
+            `${closingLabel(report)} <strong>${formatMoney(report.totals.closing)}</strong>`,
+          ),
           path,
         );
+        assert.equal(html.includes("Term in progress, as of"), !!report.as_of, path);
         for (const project of report.projects.filter(live))
           assert.ok(html.includes(`/transparency/${project.event.slug}`), path);
       }

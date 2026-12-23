@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { articles } from "../src/data/content.ts";
+import { articles, reports } from "../src/data/content.ts";
+import { formatMoney } from "../src/lib/finance.ts";
 
 const baseUrl = process.env.HOMEPAGE_TEST_URL ?? "http://127.0.0.1:5173";
 const response = await fetch(baseUrl);
@@ -13,7 +14,14 @@ test("chapter identity and a native membership link appear in server-rendered HT
   assert.match(html, /Masonic Lodge No\. 257/);
   assert.doesNotMatch(html, /Sample data|not actual chapter accounts|Discover our chapter/);
   assert.match(html, /<a\b[^>]*href="\/contact"[^>]*>Explore membership/);
-  assert.doesNotMatch(html, /<a\b[^>]*href="\/transparency(?:["/?#])|id="transparency"/);
+  // Header, footer and homepage section: visitors must be able to find the financial reports.
+  assert.match(html, /<nav aria-label="Main navigation"[^>]*>.*?href="\/transparency".*?<\/nav>/s);
+  assert.match(html, /<nav[^>]*aria-label="Footer navigation"[^>]*>.*?href="\/transparency"/s);
+  const section = html.match(/<section[^>]*id="transparency".*?<\/section>/s)?.[0] ?? "";
+  assert.match(section, /href="\/transparency"/);
+  const latest = reports.at(-1);
+  if (latest) assert.ok(section.includes(formatMoney(latest.totals.closing)));
+  else assert.doesNotMatch(section, /₱/);
   if (!articles.length) assert.doesNotMatch(html, /<a\b[^>]*href="\/articles"/);
   assert.doesNotMatch(html, /Pause animations|Enable animations/);
   assert.match(html, /Naga City Chapter No\. 120/);

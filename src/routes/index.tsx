@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ChapterHomeHeader } from "@/components/ChapterHomeHeader";
 import { EventCard } from "@/components/ContentCards";
+import { HomeTransparency } from "@/components/HomeTransparency";
 import { InstallationHighlight } from "@/components/InstallationHighlight";
 import { SiteFooter } from "@/components/SiteFooter";
 import { events, settings } from "@/data/content";
@@ -144,6 +145,7 @@ function Home() {
           </div>
         </section>
         <InstallationHighlight featured />
+        <HomeTransparency />
 
         <section className="public-section split-section home-chapter" id="our-chapter">
           <h2 data-reveal="">About the chapter</h2>

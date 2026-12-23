@@ -142,6 +142,8 @@ These work like events and articles: write, choose **Save and review**, read it,
 
 **Check the balance** about once a month. Count the cash, look up the GCash balance and enter both. The screen compares the total with the records and lists what to look for when they differ.
 
+**Share progress during the term (optional).** Under **End of term**, open **Share progress so far** and choose **Prepare progress report**. It holds the confirmed records only, marked with that day's date. Read it, then choose **Approve and publish**. It goes public with the next website update. Repeat it whenever the figures should be newer: each report replaces the last, and the final report replaces them all. If an owner takes one off the website, the term shows no figures until a newer report is approved.
+
 **End of term.** Follow the four steps on the screen: confirm every record, check the balance on the last day, close the term, then publish the report. A closed term cannot change. Read every line of the report before approving it, because it becomes public with the next website update. Receipts and account details stay private.
 
 To correct a published report, choose **Make a corrected version** and give the reason. An owner can also take a report off the website.

@@ -57,4 +57,5 @@ The content security policy no longer allows images from `supabase.co`.
 - Step 5: backup run 51043687008 passed after the old settings were removed.
 - Publish runs 51042684617 and 51043054900 deployed the site but were marked failed. Cloudflare was still serving
   some old pages when the check gave up after about 8 seconds. `scripts/publish.mjs` now allows two minutes.
-- Step 4 is still open.
+- Step 4: the owner confirmed that the Google sign-in client has no `supabase.co` redirect.
+- The owner signed in to the new admin and checked content and finance.

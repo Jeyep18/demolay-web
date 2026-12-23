@@ -17,6 +17,7 @@ import {
 const links = [
   { to: "/chapter", label: "About" },
   { to: "/events", label: "Events" },
+  { to: "/transparency", label: "Transparency" },
   { to: "/history", label: "History" },
   { to: "/articles", label: "Journal" },
 ] as const;

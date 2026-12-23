@@ -35,6 +35,10 @@ payload built by `fin.report_payload`. The visitor validates it with `snapshotSc
 totals must reconcile (closing = opening + income − expenses). Phase 7's publisher exports this function's
 output to `src/data/published-content.json`.
 
+A term that is still open can have a progress report (migration 0015). Its payload has `as_of`, the Manila
+date it was prepared, and `term.ends_on` is null; a final report has an end date and no `as_of`. Withdrawing
+a later version never brings a progress report back.
+
 ## Addresses
 
 Reports are addressed by a slug of their label: `/transparency?term=2026-2027-term`. Without a selection
