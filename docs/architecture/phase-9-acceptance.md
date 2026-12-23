@@ -115,8 +115,23 @@ Below the bar: authenticator guessing is limited to 5 tries a minute per staff m
 - The first check of `main` failed once: the prerender got a redirect for `/transparency?term=…`. The same code
   passed on the pull request and on a second run. The cause is not confirmed.
 
+## Staff admin redesign goes live (2026-12-23, PR #13)
+
+- Backup run 51262700250 succeeded, then migration 0016 was applied to the live database at 06:10 UTC. It was the
+  only one waiting. It adds and replaces functions only: row counts in all 26 tables were the same before and
+  after, and none of its functions can be run by the public role.
+- The admin Worker was deployed as `099a5276-4f92-49f8-b16f-a1a83e7341cd`. The admin page returns 200 with the
+  new files, its API refuses signed-out requests (401), and six public pages return 200.
+- On the deployed build: `npm test` 139 passed, 0 failed, 0 skipped; `test:neon` 260; `test:neon:pg` 11
+  concurrency assertions; lint 0 errors.
+- To go back, run `wrangler rollback` to `4306d62c-7535-4859-bada-eba00b22d372`. Migration 0016 can stay.
+- Not checked yet: the new screens signed in on the live site, a photo upload to the real storage, a real phone,
+  a screen reader, browser zoom and reduced motion.
+
 ## Still open
 
+- Signed-in check of the redesigned admin, including one large phone photo.
+- Restore drill after migration 0016; see Phase 8.
 - Second owner's sign-in and authenticator setup.
 - Owner check that the sign-in screen returns after 30 idle minutes.
 
@@ -127,8 +142,8 @@ Below the bar: authenticator guessing is limited to 5 tries a minute per staff m
   monitors sign-in errors; Workers Paid is the fallback.
 - **Video size.** A replacement video over 25 MiB would fail the deployment; keep it compressed or host
   it elsewhere.
-- **Admin buttons** use the shared 36 px button height, which meets WCAG 2.2 AA (24 px) but not the
-  44 px used on the public site. In-page story links are 30 px for the same reason.
+- **Button size.** Admin buttons are 44 px high since PR #13. In-page story links are 30 px, which meets
+  WCAG 2.2 AA (24 px).
 - The browser review used a desktop browser at phone widths. The owner then checked the public site on phones
   and with a screen reader and reported no problems; device models were not recorded.
 - The automated contrast check could not read `oklch` colours; those elements were checked by hand.
