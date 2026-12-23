@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { manilaDate } from "@/lib/chapter-events";
 import { formatDate } from "@/lib/finance";
 import { pesosToCentavos } from "@/lib/cms-schema";
 import { centavosToPesos } from "./money";
@@ -86,6 +87,8 @@ type Report = {
   approved: boolean;
   publication: "pending" | "published" | "failed" | "withdrawn" | null;
   payload: {
+    // Set while the term was open: a progress report.
+    as_of?: string;
     totals: Totals;
     projects: { id: string; title: string; net_spent_centavos: number }[];
     income: Line[];
@@ -1087,13 +1090,32 @@ const publication = {
 };
 
 function Reports({ overview, term, roles, busy, run }: Ctx) {
-  if (!term) return <p className="admin-empty">Reports are prepared for closed terms.</p>;
+  if (!term) return <p className="admin-empty">Open a term before preparing reports.</p>;
   const latest = overview.reports[0];
+  const open = term.status === "open";
+  const today = manilaDate();
+  const unchecked = overview.entries.filter((e) => e.state === "pending").length;
+  // The database refuses these too; saying why here is clearer than its general message.
+  const blocked =
+    open && term.starts_on > today
+      ? `${term.label} has not started yet.`
+      : open && overview.entries.some((e) => e.state === "verified" && e.entry_date > today)
+        ? "A verified entry is dated in the future. Wait for that date, or reverse the entry."
+        : null;
+  const correcting = latest && !latest.payload.as_of;
+  const replaced = (r: Report) =>
+    overview.reports.some(
+      (n) =>
+        n.version > r.version &&
+        (n.publication === "published" ||
+          n.publication === "pending" ||
+          (r.payload.as_of && n.publication === "withdrawn")),
+    );
   const prepare = () => {
-    const reason = latest
+    const reason = correcting
       ? window.prompt("Reason for the corrected version (at least 5 characters)")?.trim()
       : null;
-    if (latest && !reason) return;
+    if (correcting && !reason) return;
     void run("Report prepared for approval.", "/api/admin/finance/report", {
       termId: term.id,
       reason,
@@ -1108,29 +1130,42 @@ function Reports({ overview, term, roles, busy, run }: Ctx) {
   };
   return (
     <>
-      {term.status !== "closed" ? (
-        <p className="admin-empty">Close {term.label} before preparing its report.</p>
-      ) : (
-        roles.treasurer && (
-          <div className="admin-actions">
-            <Button disabled={busy} onClick={prepare}>
-              {latest ? "Prepare a corrected version" : "Prepare report"}
-            </Button>
-          </div>
-        )
+      {open && (
+        <p>
+          A progress report shows verified entries up to today, marked “Term in progress”.{" "}
+          {unchecked > 0 &&
+            `${unchecked} ${unchecked === 1 ? "entry is" : "entries are"} still unchecked and will be left out.`}
+        </p>
+      )}
+      {blocked && <p className="admin-empty">{blocked}</p>}
+      {roles.treasurer && (
+        <div className="admin-actions">
+          <Button disabled={busy || !!blocked} onClick={prepare}>
+            {open
+              ? "Prepare progress report"
+              : correcting
+                ? "Prepare a corrected version"
+                : "Prepare final report"}
+          </Button>
+        </div>
       )}
       {overview.reports.map((r) => (
         <article className="admin-overview" key={r.id}>
           <h3>
-            {r.label}, version {r.version}
+            {r.label}, version {r.version}{" "}
+            {r.payload.as_of ? `(progress, as of ${formatDate(r.payload.as_of)})` : "(final)"}
           </h3>
           <p>
             {r.approved
               ? r.publication
-                ? publication[r.publication]
+                ? replaced(r) && r.publication !== "withdrawn"
+                  ? "Replaced by a later version"
+                  : publication[r.publication]
                 : "Approved"
-              : "Awaiting approval"}
-            {r.correction_reason && ` · Correction: ${r.correction_reason}`}
+              : r === latest && (open || !r.payload.as_of)
+                ? "Awaiting approval"
+                : "Not approved, no longer needed"}
+            {r.correction_reason && ` · Reason: ${r.correction_reason}`}
           </p>
           <div className="admin-table-wrap">
             <table>
@@ -1149,7 +1184,9 @@ function Reports({ overview, term, roles, busy, run }: Ctx) {
                   <td>{peso(r.payload.totals.expenses)}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Closing balance</th>
+                  <th scope="row">
+                    {r.payload.as_of ? "Balance on that date" : "Closing balance"}
+                  </th>
                   <td>{peso(r.payload.totals.closing)}</td>
                 </tr>
               </tbody>
@@ -1193,6 +1230,7 @@ function Reports({ overview, term, roles, busy, run }: Ctx) {
             {roles.reviewer &&
               !r.approved &&
               r === latest &&
+              (open || !r.payload.as_of) &&
               !(r.mine && overview.independent_review) && (
                 <Button
                   disabled={busy}
@@ -1210,7 +1248,7 @@ function Reports({ overview, term, roles, busy, run }: Ctx) {
                   Approve for publication
                 </Button>
               )}
-            {roles.owner && r.publication === "published" && (
+            {roles.owner && r.publication === "published" && !replaced(r) && (
               <Button variant="outline" disabled={busy} onClick={() => withdraw(r.id)}>
                 Withdraw
               </Button>

@@ -7,7 +7,7 @@ import { unstable_dev } from "wrangler";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { installationEventSlug, manilaDate, sortChapterEvents } from "../src/lib/chapter-events.ts";
-import { formatMoney } from "../src/lib/finance.ts";
+import { closingLabel, formatMoney } from "../src/lib/finance.ts";
 
 const privateOrigin =
   /supabase\.co|\.neon\.tech|\.r2\.cloudflarestorage\.com|postgres(?:ql)?:\/\//i;
@@ -137,10 +137,11 @@ export async function verifyVisitor(request, expectedPages) {
         assert.ok(html.includes(`<h2>${report.label}</h2>`), path);
         assert.ok(
           html.includes(
-            `Left at the end of the term <strong>${formatMoney(report.totals.closing)}</strong>`,
+            `${closingLabel(report)} <strong>${formatMoney(report.totals.closing)}</strong>`,
           ),
           path,
         );
+        assert.equal(html.includes("Term in progress, as of"), !!report.as_of, path);
         for (const project of report.projects.filter(live))
           assert.ok(html.includes(`/transparency/${project.event.slug}`), path);
       }

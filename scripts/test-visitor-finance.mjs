@@ -127,6 +127,21 @@ snapshot.finance = [
     },
   },
 ];
+// The next term, still in progress.
+snapshot.finance.push({
+  ...snapshot.finance[1],
+  id: crypto.randomUUID(),
+  label: "2027 Term in progress",
+  payload: {
+    ...snapshot.finance[1].payload,
+    as_of: "2027-08-01",
+    term: { label: "2027 Term in progress", starts_on: "2027-07-01", ends_on: null },
+    totals: { opening: 8000, income: 0, expenses: 0, closing: 8000 },
+    projects: [],
+    income: [],
+    expenses: [],
+  },
+});
 await writeFile(file, JSON.stringify(upgradeSnapshot(snapshot)));
 execFileSync(process.execPath, ["scripts/publish.mjs"], {
   cwd: root,

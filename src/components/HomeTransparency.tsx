@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { reports } from "@/data/content";
-import { formatMoney, termSummary } from "@/lib/finance";
+import { closingLabel, formatMoney, termSummary } from "@/lib/finance";
 
 export function HomeTransparency() {
   const report = reports.at(-1);
@@ -45,7 +45,7 @@ export function HomeTransparency() {
               <dd>− {formatMoney(summary.expenses)}</dd>
             </div>
             <div>
-              <dt>Left at the end of the term</dt>
+              <dt>{closingLabel(report)}</dt>
               <dd>{formatMoney(summary.closing)}</dd>
             </div>
           </dl>

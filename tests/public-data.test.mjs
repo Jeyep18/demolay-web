@@ -13,16 +13,19 @@ import {
 import {
   balanceTimeline,
   budgetVariance,
+  closingLabel,
   entryGroups,
   eventStatus,
   formatDate,
   formatMoney,
+  periodLabel,
   projectFunds,
   termSummary,
   eventFinanceSummary,
 } from "../src/lib/finance.ts";
 import { upgradeContent, upgradeSnapshot } from "./legacy-fixtures.ts";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
+import { reportPayloadSchema } from "../src/lib/cms-schema.ts";
 import { reportSlug, selectedReport } from "../src/lib/report-period.ts";
 
 // The sample fixtures use the older half-year term format; the visitor reads them after conversion.
@@ -245,6 +248,31 @@ test("legacy conversion: half-year dates, officer labels, events without termId"
   const converted = upgradeSnapshot(legacy);
   assert.deepEqual(upgradeSnapshot(converted), converted, "conversion runs once");
   assert.equal(reportSlug("2026–2027 Term"), "2026-2027-term");
+});
+test("a term in progress is dated, and only then has no end", () => {
+  const base = {
+    slug: "now",
+    label: "Now",
+    basis: "verified_ledger",
+    totals: { opening: 100, income: 0, expenses: 0, closing: 100 },
+    projects: [],
+    income: [],
+    expenses: [],
+  };
+  const open = {
+    ...base,
+    as_of: "2026-12-23",
+    term: { label: "Now", starts_on: "2026-07-01", ends_on: null },
+  };
+  assert.equal(periodLabel(open), "July 1, 2026 – December 23, 2026");
+  assert.equal(closingLabel(open), "Left as of December 23, 2026");
+  const { slug, label, basis, ...payload } = open;
+  assert.ok(reportPayloadSchema.safeParse(payload).success);
+  const { as_of, ...undated } = payload;
+  assert.ok(!reportPayloadSchema.safeParse(undated).success);
+  const ended = { ...payload.term, ends_on: "2026-12-31" };
+  assert.ok(!reportPayloadSchema.safeParse({ ...payload, term: ended }).success);
+  assert.ok(reportPayloadSchema.safeParse({ ...undated, term: ended }).success);
 });
 test("report links resolve only published reports, including older half-year links", () => {
   const slugs = ["2025-term-b", "2026-term-a", "2026-2027-term"];

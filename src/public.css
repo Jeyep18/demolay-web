@@ -2372,6 +2372,24 @@ html[data-chapter-theme="dark"] .fund-note.over-budget {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+.fund-progress {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--chapter-muted);
+  font-size: 15px;
+}
+.fund-progress svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--chapter-accent);
+}
+.fund-progress strong {
+  color: var(--chapter-text);
+  font-weight: 500;
+}
 .fund-footnote {
   margin-top: 20px;
   color: var(--chapter-muted);

@@ -130,12 +130,20 @@ Uploading does not publish a photograph. Originals and pending images remain pri
 3. A reviewer checks the entry and receipt, then chooses **Verify**, or **Reject** with a reason.
 4. Entries are not edited or deleted. Correct a verified entry with a **Reversal** or **Refund**, then record the right entry.
 
+**Show progress during the term (optional)**
+
+1. Under **Reports**, the treasurer chooses **Prepare progress report**. It contains the verified entries only and is marked "Term in progress, as of" that day. Unchecked entries are left out, so review them first.
+2. A different reviewer checks it and chooses **Approve for publication**. It becomes public after the next website rebuild.
+3. Repeat whenever the figures should be updated. Each new report replaces the last, and the final report replaces them all.
+
+A progress report cannot be prepared while a verified entry has a future date, or approved after the term closes. If an owner withdraws one, the term shows no figures until a newer report is approved.
+
 **At the end of the term**
 
 1. Review every entry.
 2. Under **Reconciliation**, the treasurer records the account statement balance on the term's end date. It must match the ledger. A reviewer chooses **Mark reviewed**.
 3. An owner closes the term under **Terms and accounts**. A closed term and its entries cannot change.
-4. Under **Reports**, the treasurer chooses **Prepare report**. A different reviewer checks it and chooses **Approve for publication**.
+4. Under **Reports**, the treasurer chooses **Prepare final report**. A different reviewer checks it and chooses **Approve for publication**.
 5. The report becomes public after the next website rebuild.
 
 Enter pesos with up to two decimal places and **without commas**: use `1250.50`, not `1,250.50`. Public reports show approved, verified entries only. Receipts and account details stay private, but entry descriptions in a published report are public, so leave personal details out of them.

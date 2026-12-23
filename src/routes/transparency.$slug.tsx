@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
-import { BudgetNote, Lines, Meter, Sum } from "@/components/FinanceDashboard";
+import { BudgetNote, Lines, Meter, ProgressNote, Sum } from "@/components/FinanceDashboard";
 import {
   Select,
   SelectContent,
@@ -43,6 +43,8 @@ function ExpenseReport() {
     event.slug,
     reports,
   )!;
+  // An event paid for across terms is still in progress while any of them is.
+  const current = records.find((record) => record.report.as_of)?.report ?? report;
   const photo = photos[event.photoIndices[0]!];
   const paid = categories.reduce((sum, [, amount]) => sum + amount, 0);
   const refunds = spent - paid;
@@ -80,6 +82,7 @@ function ExpenseReport() {
         <Link className="chapter-text-link" to="/transparency" search={{ term: report.slug }}>
           <ArrowLeft aria-hidden="true" /> {report.label}
         </Link>
+        <ProgressNote report={current} />
         <div className={`fund-event${photo ? "" : " has-no-photo"}`}>
           {photo && <img src={photo.src} width={photo.width} height={photo.height} alt="" />}
           <div className="fund-event-spent">
@@ -98,7 +101,7 @@ function ExpenseReport() {
                     {formatMoney(budget)} budget
                   </span>
                 )}
-                <BudgetNote budget={budget} spent={spent} />
+                <BudgetNote budget={budget} spent={spent} open={!!current.as_of} />
               </p>
             </div>
           </div>

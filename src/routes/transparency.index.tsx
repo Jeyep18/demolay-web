@@ -3,7 +3,7 @@ import { BadgeCheck } from "lucide-react";
 import { z } from "zod";
 import { selectedReport } from "@/lib/report-period";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
-import { FinanceDashboard } from "@/components/FinanceDashboard";
+import { FinanceDashboard, ProgressNote } from "@/components/FinanceDashboard";
 import { reports, reportAsOf } from "@/data/content";
 import { formatDate, periodLabel } from "@/lib/finance";
 import {
@@ -101,6 +101,7 @@ function TransparencyPage() {
             <div className="sr-only">
               <h2>{report.label}</h2>
             </div>
+            <ProgressNote report={report} />
             <FinanceDashboard report={report} />
             <p className="fund-footnote">
               <BadgeCheck aria-hidden="true" />
