@@ -128,10 +128,12 @@ Below the bar: authenticator guessing is limited to 5 tries a minute per staff m
 - Not checked yet: the new screens signed in on the live site, a photo upload to the real storage, a real phone,
   a screen reader, browser zoom and reduced motion.
 
+- On 2026-12-23 the owner confirmed the local restore after migration 0016 passed with 28 media files
+  and exit code 0. See the [Phase 8 drill log](phase-8-recovery.md#quarterly-restore-drill-owner).
+
 ## Still open
 
 - Signed-in check of the redesigned admin, including one large phone photo.
-- Restore drill after migration 0016; see Phase 8.
 - Second owner's sign-in and authenticator setup.
 - Owner check that the sign-in screen returns after 30 idle minutes.
 

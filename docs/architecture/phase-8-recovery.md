@@ -50,6 +50,30 @@ all staff, who enrol again on first sign-in.
 
 ## Quarterly restore drill (owner)
 
+From the matching checkout, run `npm run restore:drill` in an interactive terminal with Node 24,
+Docker Desktop and a locally cached `postgres:17` image. Confirm with `y` to allow Drive reads and
+automatic removal of this run's temporary database, volume and media. The command can start Docker
+Desktop. It never pulls an image, creates a backup or accepts a target URL or KV namespace.
+
+The default kit is `Documents/07 Backups/Demolay Web Backups` under your home directory. Set
+`DEMOLAY_RECOVERY_DIR` to use another folder. Keep these files outside the checkout:
+
+- `recovery-keys/backup-private.pem` and `recovery-keys/backup-index.key`
+- `backup-drive-production.env.local` containing `BACKUP_GOOGLE_CLIENT_ID`,
+  `BACKUP_GOOGLE_CLIENT_SECRET`, `BACKUP_GOOGLE_REFRESH_TOKEN` and `BACKUP_DRIVE_FOLDER_ID`
+
+The drill uses the newest authenticated completion index within the existing 30-hour freshness
+window. After a migration, wait for a matching backup or separately authorize a new snapshot.
+The restore compares migration checksums before loading rows. A mismatch stops the drill.
+Record the terminal summary below only after verification and cleanup succeed. Time includes
+backup selection, Docker startup, recovery and cleanup. No report file is saved.
+
+Keep the terminal open until cleanup finishes. A forced shutdown can leave sensitive local copies.
+If cleanup fails, use the reported resource names to identify this run before removing anything.
+Never remove the kit itself. The automated command still needs an owner-run acceptance drill.
+
+### Manual fallback
+
 1. Start an empty local database:
    `docker run -d --name demolay-drill -e POSTGRES_PASSWORD=<local> -p 127.0.0.1:55433:5432 postgres:17`
 2. Set `RESTORE_TARGET_URL=postgres://postgres:<local>@127.0.0.1:55433/postgres`,
@@ -64,6 +88,7 @@ all staff, who enrol again on first sign-in.
 | ---------- | ---------------------------------------------- | --------------------------------------------------------------------- |
 | 2026-12-22 | 2026-12-22 07:55 UTC, workflow run 51004877506 | Every table matched; 26 media files; 28 seconds                       |
 | 2026-12-23 | 2026-12-23 04:45 UTC, workflow run 51249708307 | After migration 0015: every table matched; 28 media files; 36 seconds |
+| 2026-12-23 | Encrypted daily backup #80 (`85d7a76`) | Owner verified the local restore after migration 0016 with 28 media files and exit code 0. |
 
 Next drill: March 2027, or after any migration.
 
