@@ -60,9 +60,10 @@ all staff, who enrol again on first sign-in.
 4. It must report "Database restored and verified". Note the date, then delete the container and the
    media folder.
 
-| Drill date | Backup                                         | Result                                          |
-| ---------- | ---------------------------------------------- | ----------------------------------------------- |
-| 2026-12-22 | 2026-12-22 07:55 UTC, workflow run 51004877506 | Every table matched; 26 media files; 28 seconds |
+| Drill date | Backup                                         | Result                                                                |
+| ---------- | ---------------------------------------------- | --------------------------------------------------------------------- |
+| 2026-12-22 | 2026-12-22 07:55 UTC, workflow run 51004877506 | Every table matched; 26 media files; 28 seconds                       |
+| 2026-12-23 | 2026-12-23 04:45 UTC, workflow run 51249708307 | After migration 0015: every table matched; 28 media files; 36 seconds |
 
 Next drill: March 2027, or after any migration.
 
