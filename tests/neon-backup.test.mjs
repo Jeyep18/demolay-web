@@ -10,6 +10,7 @@ import { after, before, test } from "node:test";
 import pg from "pg";
 import { createTestDatabase } from "../db/tests/pg-setup.mjs";
 import { checkStale } from "../scripts/backup-stale.mjs";
+import { drill } from "../scripts/restore-drill.mjs";
 import { exportData, performNeonBackup } from "../scripts/neon-backup.mjs";
 import { checkHealth } from "../scripts/neon-health.mjs";
 import { recoverNeon, restoreMedia, restoreNeon } from "../scripts/neon-restore.mjs";
@@ -214,6 +215,51 @@ test(
     await source.owner.query("alter table fin.receipt disable trigger user");
     await source.owner.query("delete from fin.receipt where r2_key = 'receipts/changed.pdf'");
     await source.owner.query("alter table fin.receipt enable trigger user");
+  },
+);
+
+test(
+  "automated drill cleans up failed startup and reports cleanup errors",
+  { skip: !serverUrl },
+  async () => {
+    await performNeonBackup(env, deps());
+    const inputs = { drive, privateKey: keys.privateKey, indexKey: secret };
+    let removed = false;
+    const broken = async () => ({
+      async connect() {
+        throw new Error("sensitive details");
+      },
+      async remove() {
+        removed = true;
+      },
+    });
+    await assert.rejects(drill(inputs, broken), {
+      message: "Drill failed while starting local Docker and PostgreSQL 17.",
+    });
+    assert.equal(removed, true);
+    await assert.rejects(
+      drill(inputs, async () => ({
+        ...(await broken()),
+        name: "test-container",
+        async remove() {
+          throw new Error();
+        },
+      })),
+      /Cleanup incomplete.*test-container/,
+    );
+  },
+);
+test(
+  "automated drill restores a synthetic snapshot in a fresh Docker container",
+  { skip: !serverUrl || process.env.TEST_DRILL_DOCKER !== "1" },
+  async () => {
+    const result = await performNeonBackup(env, deps());
+    const inputs = { drive, privateKey: keys.privateKey, indexKey: secret };
+
+    const report = await drill(inputs);
+    assert.equal(report.media, 3);
+    assert.equal(report.tables, Object.keys(result.manifest.counts).length);
+    assert.equal(report.backup, result.manifest.createdAt);
   },
 );
 

@@ -9,6 +9,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "preview:admin": "vite --config preview/vite.config.mjs",
+    "restore:drill": "node scripts/restore-drill.mjs",
     "lint": "eslint .",
     "test:neon": "node scripts/test-neon-schema.mjs",
     "test:neon:pg": "node scripts/test-neon-postgres.mjs",
