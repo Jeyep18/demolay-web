@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PolicyPage } from "@/components/PolicyPage";
 import { privacyContact } from "@/data/privacy-contact";
+import { pageTitle } from "@/lib/visitor-site";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Notice · Naga City Chapter No. 120" },
+      { title: pageTitle("Privacy Notice") },
       {
         name: "description",
         content: "How this website handles information and privacy requests.",

@@ -21,7 +21,7 @@ const paths = [
 ];
 test("About gallery and completed archive preserve navigation and readable content", async () => {
   const about = await (await fetch(`${base}/chapter`)).text();
-  assert.match(about, /About the Chapter · Naga City/);
+  assert.match(about, /About the Chapter · Naga City DeMolay Chapter No\. 120/);
   if (photos.length) assert.match(about, /id="chapter-gallery"/);
   assert.equal((about.match(/aria-label="Inspect photo /g) ?? []).length, photos.length);
   const calendar = await (await fetch(`${base}/events`)).text();

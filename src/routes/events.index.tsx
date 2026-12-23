@@ -6,14 +6,14 @@ import { events, photos } from "@/data/content";
 import { useChapterDate } from "@/hooks/use-chapter-date";
 import { manilaDate, sortChapterEvents } from "@/lib/chapter-events";
 import { formatDate } from "@/lib/finance";
-import { publicPageHead } from "@/lib/visitor-site";
+import { pageTitle, publicPageHead } from "@/lib/visitor-site";
 
 export const Route = createFileRoute("/events/")({
   loader: () => manilaDate(),
   head: ({ loaderData }) => {
     const head = publicPageHead({
       path: "/events",
-      title: "Chapter Events · Naga City Chapter No. 120",
+      title: pageTitle("Chapter Events"),
       description:
         "Find upcoming Naga City DeMolay activities and read recaps of past chapter events.",
     });

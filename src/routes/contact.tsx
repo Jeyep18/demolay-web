@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Mail, Phone } from "lucide-react";
 import { PublicPage, PageIntro } from "@/components/PublicPage";
 import { chapterContact, settings } from "@/data/content";
-import { publicPageHead } from "@/lib/visitor-site";
+import { pageTitle, publicPageHead } from "@/lib/visitor-site";
 
 const membershipContacts = [
   {
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/contact")({
   head: () =>
     publicPageHead({
       path: "/contact",
-      title: "Membership & Contact · Naga City Chapter No. 120",
+      title: pageTitle("Membership & Contact"),
       description:
         "Find out what Naga City DeMolay members do and how to contact a chapter advisor about joining.",
     }),

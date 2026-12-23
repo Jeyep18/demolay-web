@@ -3,7 +3,7 @@ import { PublicPage, StoryHero, PageIntro } from "@/components/PublicPage";
 import { ArticleBody } from "@/components/ContentStory";
 import { articles } from "@/data/content";
 import { formatDate } from "@/lib/finance";
-import { publicPageHead } from "@/lib/visitor-site";
+import { pageTitle, publicPageHead } from "@/lib/visitor-site";
 export const Route = createFileRoute("/articles/$slug")({
   loader: ({ params }) => {
     const article = articles.find((item) => item.slug === params.slug);
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/articles/$slug")({
     loaderData
       ? publicPageHead({
           path: `/articles/${loaderData.article.slug}`,
-          title: `${loaderData.article.title} · Naga City Chapter No. 120`,
+          title: pageTitle(loaderData.article.title),
           description: loaderData.article.excerpt,
           image: loaderData.article.image,
           type: "article",

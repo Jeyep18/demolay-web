@@ -14,20 +14,23 @@ import {
   navigateChapterSection,
   observeChapterReveals,
 } from "@/lib/chapter-motion";
-import { publicPageHead } from "@/lib/visitor-site";
+import { homeSearchMeta, publicPageHead } from "@/lib/visitor-site";
 
 const fellowshipImage = "/images/placeholders/chapter-fellowship.webp";
 
 export const Route = createFileRoute("/")({
   loader: () => manilaDate(),
-  head: () =>
-    publicPageHead({
+  head: () => {
+    const head = publicPageHead({
       path: "/",
       title: "Naga City Chapter No. 120 | Order of DeMolay",
       description:
         "Meet Naga City’s DeMolay chapter. See what young members do, explore chapter activities, and learn how to ask about joining.",
       image: fellowshipImage,
-    }),
+    });
+    head.meta.push(...homeSearchMeta());
+    return head;
+  },
   component: Home,
 });
 

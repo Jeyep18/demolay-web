@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PolicyPage } from "@/components/PolicyPage";
 import { chapterContact } from "@/data/content";
+import { pageTitle } from "@/lib/visitor-site";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Use · Naga City Chapter No. 120" },
+      { title: pageTitle("Terms of Use") },
       {
         name: "description",
         content: "Website use, chapter information, content rights and corrections.",

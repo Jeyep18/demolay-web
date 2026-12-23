@@ -9,7 +9,7 @@ import { chapterContact, events, photos, reports } from "@/data/content";
 import { useChapterDate } from "@/hooks/use-chapter-date";
 import { eventHeaderSummary, installationEventSlug, manilaDate } from "@/lib/chapter-events";
 import { eventFinanceSummary, eventStatus, formatDate, formatMoney } from "@/lib/finance";
-import { publicPageHead } from "@/lib/visitor-site";
+import { eventSearchData, pageTitle, publicPageHead } from "@/lib/visitor-site";
 export const Route = createFileRoute("/events/$slug")({
   loader: ({ params }) => {
     const event = events.find((item) => item.slug === params.slug);
@@ -19,13 +19,16 @@ export const Route = createFileRoute("/events/$slug")({
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Event not found" }] };
     const { event } = loaderData;
-    return publicPageHead({
+    const image = photos[event.photoIndices[0]!]?.src;
+    const head = publicPageHead({
       path: `/events/${event.slug}`,
-      title: `${event.title} · Naga City Chapter No. 120`,
+      title: pageTitle(event.title),
       description: event.summary.replace(/\s+/g, " "),
-      image: photos[event.photoIndices[0]!]?.src,
+      image,
       type: "article",
     });
+    if (event.state === "planned") head.meta.push(eventSearchData(event, image));
+    return head;
   },
   notFoundComponent: () => (
     <PublicPage>
