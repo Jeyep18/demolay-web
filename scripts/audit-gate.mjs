@@ -51,15 +51,15 @@ export function decide(advisories, shippedPackages, { reportAll = false } = {}) 
   };
 }
 
-function bunAudit() {
+export function bun(...args) {
   const windows = process.platform === "win32";
   return new Promise((resolve, reject) => {
     execFile(
       windows ? "npx.cmd" : "npx",
-      ["--yes", "bun@1.4.3", "--no-env-file", "audit", "--json"],
+      ["--yes", "--package=bun@1.4.3", "bun", "--no-env-file", ...args],
       { shell: windows, timeout: 30000, maxBuffer: 16 * 1024 * 1024 },
       (error, stdout) =>
-        stdout.trim() ? resolve(stdout) : reject(error ?? new Error("No report")),
+        stdout.trim() ? resolve(stdout) : reject(error ?? new Error("bun printed nothing")),
     );
   });
 }
@@ -69,7 +69,10 @@ if (isMain(import.meta.url)) {
     await readFile(new URL("./shipped-packages.json", import.meta.url), "utf8"),
   );
   const reportAll = process.argv.includes("--report-all");
-  const { failed, findings } = decide(await readAdvisories(bunAudit), shipped, { reportAll });
+  await bun("--version");
+  const { failed, findings } = decide(await readAdvisories(() => bun("audit", "--json")), shipped, {
+    reportAll,
+  });
   for (const { blocking, text } of findings) {
     const annotation = blocking || reportAll ? "::error::" : "::warning::";
     console.log((process.env.GITHUB_ACTIONS ? annotation : "") + text);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { decide, parseReport, readAdvisories } from "../scripts/audit-gate.mjs";
+import { bun, decide, parseReport, readAdvisories } from "../scripts/audit-gate.mjs";
 import { takeCredentials } from "../scripts/publish-credentials.mjs";
 
 const advisory = (name, severity) => ({
@@ -53,6 +53,16 @@ test("an unrecognised severity in shipped code blocks and never hides other advi
   assert.equal(fails([advisory("zod", "severe")]), true);
   const report = { eslint: [{ severity: "unknown" }], zod: [{ severity: "critical" }] };
   assert.equal(fails(parseReport(JSON.stringify(report))), true);
+});
+
+test("bun starts inside a workflow step that already runs through npx --package", async (t) => {
+  const outer = process.env.npm_config_package;
+  t.after(() => {
+    if (outer === undefined) delete process.env.npm_config_package;
+    else process.env.npm_config_package = outer;
+  });
+  process.env.npm_config_package = "node@24.14.0";
+  assert.equal((await bun("--version")).trim(), "1.4.3");
 });
 
 test("programs started by the publisher do not inherit its credentials", () => {
