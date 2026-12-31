@@ -1,13 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { describeCrash, reportCrash } from "./crash-report.ts";
+import { describeCrash, reportCrash, settledWithin } from "./crash-report.ts";
 import { Notice } from "./shared";
+
+const LONGEST_WAIT_TO_LEAVE = 1000;
 
 export function AdminCrash({ error }: { error: unknown }) {
   const [recorded, setRecorded] = useState<boolean>();
+  const delivery = useRef<Promise<boolean>>(Promise.resolve(false));
   useEffect(() => {
-    void reportCrash(describeCrash(error, "screen", window.location)).then(setRecorded);
+    delivery.current = reportCrash(describeCrash(error, "screen", window.location));
+    void delivery.current.then(setRecorded);
   }, [error]);
+  const leave = async (go: () => void) => {
+    await settledWithin(delivery.current, LONGEST_WAIT_TO_LEAVE);
+    go();
+  };
+  const goHome = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const { href } = event.currentTarget;
+    void leave(() => window.location.assign(href));
+  };
   return (
     <main className="admin-app admin-gate">
       <span className="admin-brand">
@@ -23,9 +37,13 @@ export function AdminCrash({ error }: { error: unknown }) {
           </Notice>
         )}
         <div className="admin-actions">
-          <Button onClick={() => window.location.reload()}>Reload this page</Button>
+          <Button onClick={() => void leave(() => window.location.reload())}>
+            Reload this page
+          </Button>
           <Button asChild variant="outline">
-            <a href="/admin">Go to Home</a>
+            <a href="/admin" onClick={goHome}>
+              Go to Home
+            </a>
           </Button>
         </div>
       </div>

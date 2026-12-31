@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sections } from "../src/components/admin/admin-url.ts";
-import { createCrashReporter, describeCrash } from "../src/components/admin/crash-report.ts";
+import {
+  createCrashReporter,
+  describeCrash,
+  settledWithin,
+} from "../src/components/admin/crash-report.ts";
 import { crashRoutes } from "../src/server/crash-api.ts";
 import { handleStaffApi } from "../src/server/staff-auth.ts";
 
@@ -78,6 +82,14 @@ test("a report that could not be delivered is sent again next time", async () =>
   assert.equal(await reporter(report), false);
   assert.equal(await reporter(report), true);
   assert.equal(await reporter(report), true);
+});
+
+test("leaving the crash screen waits for the report, but never for long", async () => {
+  let delivered = false;
+  const quick = new Promise((resolve) => setTimeout(resolve, 20)).then(() => (delivered = true));
+  await settledWithin(quick, 5000);
+  assert.equal(delivered, true);
+  await settledWithin(new Promise(() => {}), 20);
 });
 
 test("the server logs an accepted report and accepts every admin section", async (t) => {

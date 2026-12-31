@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminApp } from "@/components/admin/AdminApp";
 import { AdminCrash } from "@/components/admin/AdminCrash";
-import { useCrashReports } from "@/components/admin/crash-report";
+import { AdminPage } from "@/components/admin/AdminPage";
 import adminCss from "../admin.css?url";
 
 export const Route = createFileRoute("/admin")({
@@ -16,8 +15,3 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
   errorComponent: AdminCrash,
 });
-
-function AdminPage() {
-  useCrashReports();
-  return <AdminApp />;
-}

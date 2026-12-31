@@ -44,6 +44,7 @@ async function send(report: AdminCrashReport): Promise<boolean> {
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
       body: JSON.stringify(report),
+      keepalive: true,
     });
     return response.ok;
   } catch {
@@ -68,6 +69,9 @@ export function createCrashReporter(deliver = send) {
   };
 }
 export const reportCrash = createCrashReporter();
+
+export const settledWithin = (work: Promise<unknown>, milliseconds: number) =>
+  Promise.race([work, new Promise((resolve) => setTimeout(resolve, milliseconds))]);
 
 export function useCrashReports() {
   useEffect(() => {
