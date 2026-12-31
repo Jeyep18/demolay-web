@@ -1,10 +1,11 @@
 import { assetPath, protect } from "./static-response.ts";
 import manifest from "./data/static-manifest.json" with { type: "json" };
+import { answerPage } from "./server/failure-log.ts";
 import { installationVideoRange } from "./installation-video-range.ts";
 
 type VisitorEnv = { ASSETS: { fetch(request: Request): Promise<Response> } };
 
-export default {
+const site = {
   async fetch(request: Request, env: VisitorEnv): Promise<Response> {
     const url = new URL(request.url);
     if (!["GET", "HEAD"].includes(request.method))
@@ -48,4 +49,13 @@ export default {
         : asset;
     return protect(response, true, !response.ok && response.status !== 304);
   },
+};
+
+export default {
+  fetch: (request: Request, env: VisitorEnv): Promise<Response> =>
+    answerPage(
+      request,
+      () => site.fetch(request, env),
+      (unavailable) => protect(unavailable, true, true),
+    ),
 };

@@ -10,6 +10,6 @@
   "ratelimits": [{ "name": "AUTH_LIMITER", "namespace_id": "12020261016", "simple": { "limit": 120, "period": 60 } }],
   "kv_namespaces": [{ "binding": "MEDIA", "id": "bf26ba3d9eee4e9dba4cbfb135d6601d" }],
   "images": { "binding": "IMAGES" },
-  "observability": { "enabled": false },
+  "observability": { "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": { "RELEASE_APPROVED": "false", "STAGING_REQUIRE_STAFF": "true" }
 }

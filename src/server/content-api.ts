@@ -39,7 +39,9 @@ export function stripWebpMetadata(data: Uint8Array): Uint8Array<ArrayBuffer> {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const tag = (at: number) => String.fromCharCode(...data.subarray(at, at + 4));
   if (data.length < 12 || tag(0) !== "RIFF" || tag(8) !== "WEBP")
-    throw new HttpError(503, "Image processing returned an unexpected result.");
+    throw new HttpError(503, "Image processing returned an unexpected result.", {
+      operation: "image_conversion",
+    });
   const kept: Uint8Array[] = [];
   let offset = 12;
   while (offset + 8 <= data.length) {
@@ -47,7 +49,9 @@ export function stripWebpMetadata(data: Uint8Array): Uint8Array<ArrayBuffer> {
     const end = offset + 8 + view.getUint32(offset + 4, true);
     const next = end + ((end - offset) % 2);
     if (end > data.length)
-      throw new HttpError(503, "Image processing returned an unexpected result.");
+      throw new HttpError(503, "Image processing returned an unexpected result.", {
+        operation: "image_conversion",
+      });
     if (kind !== "EXIF" && kind !== "XMP ") {
       const chunk = data.slice(offset, Math.min(next, data.length));
       if (kind === "VP8X") chunk[8] = chunk[8]! & ~0x0c; // clear the EXIF and XMP flags
@@ -76,7 +80,9 @@ const stateSchema = z
 export function contentRoutes(env: ContentEnv): StaffRoute[] {
   const bindings = () => {
     if (!env.MEDIA || !env.IMAGES)
-      throw new HttpError(503, "Image storage is not configured. Contact the site owner.");
+      throw new HttpError(503, "Image storage is not configured. Contact the site owner.", {
+        operation: "image_storage_setup",
+      });
     return { media: env.MEDIA, images: env.IMAGES };
   };
   return [
@@ -190,7 +196,10 @@ export function contentRoutes(env: ContentEnv): StaffRoute[] {
       derivative = stripWebpMetadata(new Uint8Array(await response.arrayBuffer()));
     } catch (error) {
       if (error instanceof HttpError) throw error;
-      throw new HttpError(503, "The image could not be processed. Try again later.");
+      throw new HttpError(503, "The image could not be processed. Try again later.", {
+        cause: error,
+        operation: "image_conversion",
+      });
     }
     const size = inspectImage(derivative);
     if (
@@ -199,7 +208,9 @@ export function contentRoutes(env: ContentEnv): StaffRoute[] {
       size.width > MAX_SIDE ||
       size.height > MAX_SIDE
     )
-      throw new HttpError(503, "Image processing returned an unexpected result.");
+      throw new HttpError(503, "Image processing returned an unexpected result.", {
+        operation: "image_conversion",
+      });
 
     const id = crypto.randomUUID();
     const keys = [`originals/${id}`, `derivatives/${id}.webp`];

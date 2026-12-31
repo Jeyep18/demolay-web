@@ -257,7 +257,9 @@ export function financeRoutes(env: { MEDIA?: MediaStore }): StaffRoute[] {
 
   function storage() {
     if (!env.MEDIA)
-      throw new HttpError(503, "Receipt storage is not configured. Contact the site owner.");
+      throw new HttpError(503, "Receipt storage is not configured. Contact the site owner.", {
+        operation: "receipt_storage_setup",
+      });
     return env.MEDIA;
   }
 

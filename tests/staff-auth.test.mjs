@@ -2,6 +2,7 @@
 // Only Google's token endpoint is stubbed. Skipped unless NEON_TEST_DATABASE_URL points at a local server.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { inspect } from "node:util";
 import pg from "pg";
 import { createTestDatabase } from "../db/tests/pg-setup.mjs";
 import { handleStaffApi } from "../src/server/staff-auth.ts";
@@ -81,7 +82,10 @@ after(async () => {
 
 function browser() {
   const jar = new Map();
-  const send = async (path, { method = "GET", body, csrf, origin: from = origin } = {}) => {
+  const send = async (
+    path,
+    { method = "GET", body, csrf, origin: from = origin, pool = makePool } = {},
+  ) => {
     const headers = new Headers();
     if (jar.size) headers.set("cookie", [...jar].map(([k, v]) => `${k}=${v}`).join("; "));
     if (body !== undefined) headers.set("content-type", "application/json");
@@ -96,7 +100,7 @@ function browser() {
       }),
       env,
       undefined,
-      makePool,
+      pool,
       probeRoutes,
     );
     const used = process.cpuUsage(start);
@@ -113,7 +117,7 @@ function browser() {
   };
   return { jar, send };
 }
-async function signIn(user, who) {
+async function signIn(user, who, callbackPool) {
   identity = who;
   const start = await user.send("/api/auth/google");
   assert.equal(start.status, 302);
@@ -121,6 +125,7 @@ async function signIn(user, who) {
   assert.equal(google.hostname, "accounts.google.com");
   return user.send(
     `/api/auth/callback/google?code=synthetic-code&state=${encodeURIComponent(google.searchParams.get("state"))}`,
+    { pool: callbackPool },
   );
 }
 const base32 = (text) => {
@@ -370,3 +375,45 @@ test("the admin Worker routes its API to staff authentication", async () => {
   assert.equal((await response.json()).configured, false, "missing Neon settings fail closed");
   assert.equal(response.headers.get("cache-control"), "no-store, private");
 });
+
+test(
+  "a database lost at any point during sign-in is logged without private values",
+  { skip: !serverUrl },
+  async (t) => {
+    const lines = [];
+    for (const method of ["log", "info", "warn", "error"])
+      t.mock.method(console, method, (...args) => lines.push(inspect(args)));
+    const who = { sub: "100000000000000000001", email: "owner@example.test" };
+    let failedQueries = 0;
+    for (let healthyQueries = 0; healthyQueries < 60; healthyQueries += 1) {
+      let queries = 0;
+      const pool = (connectionString) =>
+        makePool(connectionString).on("connect", (client) => {
+          const send = client.query.bind(client);
+          client.query = (...args) => {
+            queries += 1;
+            if (queries <= healthyQueries) return send(...args);
+            const lost = Object.assign(new Error("owner@example.test synthetic-access column"), {
+              code: "08006",
+            });
+            const callback = args.findLast((arg) => typeof arg === "function");
+            return callback ? callback(lost) : Promise.reject(lost);
+          };
+        });
+      const before = lines.length;
+      await signIn(browser(), who, pool);
+      if (queries <= healthyQueries) break;
+      failedQueries += 1;
+      const logged = lines.slice(before);
+      assert.ok(
+        logged.some((line) => line.includes("08006")),
+        `failure after ${healthyQueries} queries shows the database was lost: ${logged}`,
+      );
+    }
+    assert.ok(failedQueries > 3 && failedQueries < 60, `${failedQueries} failure points covered`);
+    for (const line of lines) {
+      assert.doesNotMatch(line, /owner@example|synthetic-(access|code|client)/);
+      assert.match(line, /"event":"(staff_request_failed|auth_library_notice)"/);
+    }
+  },
+);
