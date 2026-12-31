@@ -23,13 +23,14 @@ jobs:
         id: calendar
         if: github.event_name != 'workflow_dispatch'
         run: npx --yes --package=node@24.14.0 node scripts/check-visitor-calendar.mjs
+      - name: Block serious dependency risks
+        run: npx --yes --package=node@24.14.0 node scripts/audit-gate.mjs
       - name: Verify Node and install locked dependencies
         run: |
           npx --yes --package=node@24.14.0 node --version
           npx --yes bun@1.4.3 install --frozen-lockfile
       - name: Verify security and database boundaries
         run: |
-          npx --yes bun@1.4.3 audit
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
           npx --yes --package=node@24.14.0 node --test tests/chapter-events.test.mjs
           npx --yes --package=node@24.14.0 node --test tests/security.test.mjs tests/admin-ui-helpers.test.mjs tests/admin-preview.test.mjs tests/worker.test.mjs tests/visitor-worker.test.mjs tests/prerender-html.test.mjs tests/backup*.test.mjs tests/images*.test.mjs
