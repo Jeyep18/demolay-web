@@ -1,6 +1,7 @@
 import manifest from "./data/static-manifest.json" with { type: "json" };
 import { selectedReport } from "./lib/report-period.ts";
 import { contentRoutes, type ContentEnv } from "./server/content-api.ts";
+import { crashRoutes } from "./server/crash-api.ts";
 import { financeRoutes } from "./server/finance-api.ts";
 import { answerPage } from "./server/failure-log.ts";
 import { handleStaffApi, type StaffAuthEnv, type WaitUntil } from "./server/staff-auth.ts";
@@ -58,7 +59,11 @@ const site = {
   async fetch(request: Request, env: Env, ctx?: WaitUntil): Promise<Response> {
     const url = new URL(request.url);
     const adminApi = (req: Request) =>
-      handleStaffApi(req, env, ctx, undefined, [...contentRoutes(env), ...financeRoutes(env)]);
+      handleStaffApi(req, env, ctx, undefined, [
+        ...contentRoutes(env),
+        ...financeRoutes(env),
+        ...crashRoutes,
+      ]);
     if (url.pathname.startsWith("/api/")) return protect(await adminApi(request), env, true);
     if (!["GET", "HEAD"].includes(request.method))
       return protect(new Response("Method not allowed", { status: 405 }), env, true);

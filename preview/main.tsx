@@ -8,7 +8,8 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { AdminApp } from "@/components/admin/AdminApp";
+import { AdminCrash } from "@/components/admin/AdminCrash";
+import { AdminPage } from "@/components/admin/AdminPage";
 import "@/styles.css";
 import "@/home.css";
 import "@/public.css";
@@ -33,7 +34,12 @@ const root = createRootRoute({
     </main>
   ),
 });
-const admin = createRoute({ getParentRoute: () => root, path: "/admin", component: AdminApp });
+const admin = createRoute({
+  getParentRoute: () => root,
+  path: "/admin",
+  component: AdminPage,
+  errorComponent: AdminCrash,
+});
 const router = createRouter({ routeTree: root.addChildren([admin]), scrollRestoration: true });
 
 createRoot(document.getElementById("root")!).render(

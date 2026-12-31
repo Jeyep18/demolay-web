@@ -64,6 +64,15 @@ test("the preview never loads the website's configuration, environment or connec
   assert.match(config, /cannot be built/);
 });
 
+test("the preview shows the same admin page and crash screen as the website", async () => {
+  for (const file of ["preview/main.tsx", "src/routes/admin.tsx"])
+    assert.match(
+      await readFile(join(root, file), "utf8"),
+      /component: AdminPage,\s+errorComponent: AdminCrash,/,
+      file,
+    );
+});
+
 test("connections to other computers are refused", () => {
   const script = `
     import { blockOutgoingConnections } from "./preview/block-network.mjs";
