@@ -2,6 +2,7 @@ import manifest from "./data/static-manifest.json" with { type: "json" };
 import { selectedReport } from "./lib/report-period.ts";
 import { contentRoutes, type ContentEnv } from "./server/content-api.ts";
 import { financeRoutes } from "./server/finance-api.ts";
+import { answerPage } from "./server/failure-log.ts";
 import { handleStaffApi, type StaffAuthEnv, type WaitUntil } from "./server/staff-auth.ts";
 
 type Env = StaffAuthEnv &
@@ -53,7 +54,7 @@ function protect(response: Response, env: Env, admin: boolean) {
     headers.set("Cache-Control", "no-cache");
   return new Response(response.body, { status: response.status, headers });
 }
-export default {
+const site = {
   async fetch(request: Request, env: Env, ctx?: WaitUntil): Promise<Response> {
     const url = new URL(request.url);
     const adminApi = (req: Request) =>
@@ -108,4 +109,13 @@ export default {
     for (const cookie of refreshedCookies) protectedResponse.headers.append("Set-Cookie", cookie);
     return protectedResponse;
   },
+};
+
+export default {
+  fetch: (request: Request, env: Env, ctx?: WaitUntil): Promise<Response> =>
+    answerPage(
+      request,
+      () => site.fetch(request, env, ctx),
+      (unavailable) => protect(unavailable, env, true),
+    ),
 };

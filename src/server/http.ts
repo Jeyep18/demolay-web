@@ -12,9 +12,15 @@ export const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: secureHeaders });
 export class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
+  readonly operation: string | undefined;
+  constructor(
+    status: number,
+    message: string,
+    { cause, operation }: { cause?: unknown; operation?: string } = {},
+  ) {
+    super(message, { cause });
     this.status = status;
+    this.operation = operation;
   }
 }
 export function cookiesFrom(request: Request): { name: string; value: string }[] {

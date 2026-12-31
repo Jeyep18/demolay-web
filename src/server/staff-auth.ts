@@ -6,6 +6,7 @@ import { makeSignature, symmetricDecrypt } from "better-auth/crypto";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { z } from "zod";
 import { staffSchema } from "../lib/cms-schema.ts";
+import { logAuthLibrary, logFailure } from "./failure-log.ts";
 import { HttpError, boundedJson, cookiesFrom, json, validMutation } from "./http.ts";
 import { matchTotpStep } from "./totp.ts";
 
@@ -51,12 +52,16 @@ const endedSession = new Set([
   "Session idle timeout",
 ]);
 
-function dbError(error: unknown): never {
+function dbError(error: unknown, operation: string): never {
   const { code, message } = error as { code?: string; message?: string };
   if (code === "42501" && endedSession.has(message ?? ""))
     throw new HttpError(401, "Your session has ended. Sign in again.");
   if (code === "42501")
-    throw new HttpError(403, "Access denied. Sign in again or verify your authenticator.");
+    throw new HttpError(
+      403,
+      "Access denied. Sign in again or verify your authenticator.",
+      message?.startsWith("permission denied for ") ? { cause: error, operation } : {},
+    );
   if (code === "P0001") throw new HttpError(429, "Too many attempts. Wait a minute and try again.");
   // PT409 is the conflict code used by the 0005 finance triggers.
   if (code === "40001" || code === "PT409")
@@ -70,7 +75,10 @@ function dbError(error: unknown): never {
     )
   )
     throw new HttpError(400, "The request was not accepted. Check the details and try again.");
-  throw new HttpError(503, "The service is unavailable. Please try again.");
+  throw new HttpError(503, "The service is unavailable. Please try again.", {
+    cause: error,
+    operation,
+  });
 }
 const equal = (a: string, b: string) => {
   let diff = a.length ^ b.length;
@@ -92,6 +100,8 @@ function createAuth(
     database: pool as never,
     trustedOrigins: [origin],
     telemetry: { enabled: false },
+    logger: { log: logAuthLibrary },
+    onAPIError: { throw: true },
     // The AUTH_LIMITER binding and app.rate_limit replace the in-memory limiter, which is per-isolate on Workers.
     rateLimit: { enabled: false },
     emailAndPassword: { enabled: false },
@@ -164,6 +174,12 @@ export async function handleStaffApi(
 ): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  const reportFailure = (status: number, error?: unknown) =>
+    logFailure({ event: "staff_request_failed", request, status, error });
+  const notConfigured = (operation: string, body: { configured?: false; error: string }) => {
+    reportFailure(503, new HttpError(503, body.error, { operation }));
+    return json(body, 503);
+  };
   const {
     APP_ORIGIN,
     BETTER_AUTH_SECRET,
@@ -181,13 +197,10 @@ export async function handleStaffApi(
     !DATABASE_URL_AUTH ||
     !DATABASE_URL_ADMIN
   )
-    return json(
-      {
-        configured: false,
-        error: "Administration is not configured. The site owner must complete the secure setup.",
-      },
-      503,
-    );
+    return notConfigured("staff_settings", {
+      configured: false,
+      error: "Administration is not configured. The site owner must complete the secure setup.",
+    });
   const config = {
     APP_ORIGIN,
     BETTER_AUTH_SECRET,
@@ -203,7 +216,9 @@ export async function handleStaffApi(
   if (!secure && !["localhost", "127.0.0.1"].includes(url.hostname))
     return json({ error: "A secure connection is required." }, 403);
   if (secure && !env.AUTH_LIMITER)
-    return json({ error: "Administration security controls are not configured." }, 503);
+    return notConfigured("staff_rate_limiter", {
+      error: "Administration security controls are not configured.",
+    });
   if (env.AUTH_LIMITER) {
     const address = request.headers.get("CF-Connecting-IP") ?? "local";
     const digest = await crypto.subtle.digest(
@@ -234,7 +249,7 @@ export async function handleStaffApi(
       );
       return (rows[0] as { r?: unknown } | undefined)?.r;
     } catch (error) {
-      dbError(error);
+      dbError(error, fn);
     }
   };
 
@@ -279,7 +294,8 @@ export async function handleStaffApi(
         headers: request.headers,
         returnHeaders: true,
       });
-      if (!response?.url) throw new HttpError(503, "Google sign-in is unavailable.");
+      if (!response?.url)
+        throw new HttpError(503, "Google sign-in is unavailable.", { operation: "google_sign_in" });
       for (const value of headers.getSetCookie()) pending.push(value);
       return done(new Response(null, { status: 302, headers: { Location: response.url } }));
     }
@@ -289,10 +305,14 @@ export async function handleStaffApi(
       const auth = createAuth(config, origin, authPool(), (token) => (created = token));
       const response = await auth.handler(request);
       // No session means Better Auth refused the sign-in (for example, no invitation); pass its redirect through.
-      if (!created) return done(response);
+      if (!created) {
+        if (response.status >= 500) reportFailure(response.status);
+        return done(response);
+      }
       try {
         await call("begin_session", created);
-      } catch {
+      } catch (error) {
+        if (error instanceof HttpError && error.cause) reportFailure(error.status, error);
         await call("end_session", created).catch(() => {});
         clearSession();
         return redirect(`${origin}/admin?signin=denied`);
@@ -339,7 +359,10 @@ export async function handleStaffApi(
         body: { method: "totp" },
         headers: request.headers,
       });
-      if (!("totpURI" in enabled)) throw new HttpError(503, "Authenticator setup is unavailable.");
+      if (!("totpURI" in enabled))
+        throw new HttpError(503, "Authenticator setup is unavailable.", {
+          operation: "authenticator_setup",
+        });
       return done(json({ totpURI: enabled.totpURI }));
     }
     if (path === "/api/auth/mfa/verify" && request.method === "POST") {
@@ -373,9 +396,12 @@ export async function handleStaffApi(
     if (error instanceof z.ZodError)
       return done(json({ error: "Check the form and try again." }, 400));
     const status = (error as { status?: unknown }).status;
-    if (typeof status === "number" && status >= 400 && status < 600)
+    if (typeof status === "number" && status >= 400 && status < 600) {
+      if (status >= 500 || (error instanceof HttpError && error.cause))
+        reportFailure(status, error);
       return done(json({ error: (error as Error).message }, status));
-    console.error("Staff authentication failed", (error as Error)?.name);
+    }
+    reportFailure(503, error);
     return done(json({ error: "The service is unavailable. Please try again." }, 503));
   } finally {
     const closing = Promise.allSettled(pools.map((pool) => pool.end()));
