@@ -8,6 +8,7 @@ import { z } from "zod";
 import { applyMigrations } from "../db/migrate.mjs";
 import { collect, recordOutcome } from "../scripts/neon-publisher.mjs";
 import { contentRoutes } from "../src/server/content-api.ts";
+import { crashRoutes } from "../src/server/crash-api.ts";
 import { financeRoutes } from "../src/server/finance-api.ts";
 import { HttpError, boundedJson, cookiesFrom, json, validMutation } from "../src/server/http.ts";
 import { createStorage } from "./images.mjs";
@@ -150,7 +151,7 @@ export async function createPreviewApi() {
       await sql("delete from auth.session");
       dumps.set(next, { data: await db.dumpDataDir("none"), storage });
     }
-    routes = [...contentRoutes(storage), ...financeRoutes(storage)];
+    routes = [...contentRoutes(storage), ...financeRoutes(storage), ...crashRoutes];
   }
 
   const cookie = (token) =>

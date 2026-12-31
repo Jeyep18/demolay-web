@@ -1,4 +1,5 @@
 import manifest from "../data/static-manifest.json" with { type: "json" };
+import type { AdminCrashReport } from "./crash-api.ts";
 import { HttpError } from "./http.ts";
 
 type Failure = {
@@ -52,6 +53,10 @@ export function logFailure({ event, request, status, error }: Failure) {
 export function logAuthLibrary(level: string, _message: string, detail?: unknown) {
   if (level === "error" || level === "warn")
     console.error(JSON.stringify({ event: "auth_library_notice", level, ...describe(detail) }));
+}
+
+export function logAdminCrash(report: AdminCrashReport) {
+  console.error(JSON.stringify({ event: "admin_browser_error", ...report }));
 }
 
 export async function answerPage(
