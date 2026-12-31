@@ -19,17 +19,8 @@
     "format": "prettier --write ."
   },
   "overrides": {
-    "rolldown": "1.2.1",
-    "seroval": "1.6.12",
-    "minimatch@10": "11.0.25",
     "undici": "7.30.5",
-    "ws": "8.23.4",
-    "brace-expansion@1": "1.1.21",
-    "brace-expansion@5": "5.1.6",
-    "js-yaml": "4.3.3",
-    "nanoid": "3.3.18",
-    "shell-quote": "1.11.0",
-    "source-map-js": "1.2.2"
+    "ws": "8.23.4"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -106,7 +97,7 @@
     "pg": "8.23.1",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.56.1",
+    "typescript-eslint": "^8.79.0",
     "vite": "8.1.7",
     "wrangler": "4.151.0"
   }

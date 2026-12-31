@@ -20,11 +20,9 @@ jobs:
         env:
           POSTGRES_PASSWORD: ci-disposable
         ports:
-          - 55432:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
-    env:
-      NEON_TEST_DATABASE_URL: postgres://postgres:ci-disposable@127.0.0.1:55432/postgres
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
@@ -34,6 +32,8 @@ jobs:
       - name: Install locked dependencies
         run: npx --yes bun@1.4.3 install --frozen-lockfile
       - name: Verify types and database
+        env:
+          NEON_TEST_DATABASE_URL: postgres://postgres:ci-disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
         run: |
           npx --yes --package=node@24.14.0 npm run lint
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
@@ -47,6 +47,8 @@ jobs:
       - name: Verify synthetic financial reports in an isolated build
         run: npx --yes --package=node@24.14.0 node scripts/test-visitor-finance.mjs
       - name: Verify public pages and security boundaries
+        env:
+          NEON_TEST_DATABASE_URL: postgres://postgres:ci-disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
         run: |
           npx --yes --package=node@24.14.0 node node_modules/wrangler/bin/wrangler.js dev --config wrangler.jsonc --port 5173 --var STAGING_REQUIRE_STAFF:false --var APP_ORIGIN:http://127.0.0.1:5173 > /tmp/chapter-preview.log 2>&1 &
           preview_pid=$!
