@@ -1,0 +1,52 @@
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 26px;
+}
+.event-card {
+  display: block;
+  min-width: 0;
+}
+.event-card-image {
+  position: relative;
+  aspect-ratio: 1.65;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--chapter-panel);
+}
+.event-card-image img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transition: transform 220ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .event-card:hover img {
+    transform: scale(1.025);
+  }
+}
+.event-card-copy {
+  padding: 23px 4px 4px;
+}
+.event-card-copy .chapter-eyebrow {
+  color: var(--chapter-accent);
+  font-size: 10px;
+}
+.event-card-copy h3 {
+  margin-top: 12px;
+  font-size: clamp(24px, 2.5vw, 34px);
+}
+.event-card-copy > p:not(.chapter-eyebrow) {
+  margin-top: 14px;
+  color: var(--chapter-muted);
+}
+.card-read {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 19px;
+  font-size: 12px;
+}
+.card-read svg {
+  width: 15px;
+}

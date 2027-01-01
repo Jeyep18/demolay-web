@@ -1,0 +1,115 @@
+.chapter-header.public-header {
+  position: fixed;
+  z-index: 45;
+  transition:
+    top 240ms,
+    background 240ms,
+    box-shadow 240ms;
+}
+.chapter-header.public-header.is-scrolled {
+  top: 12px;
+  background: #0b1730f2;
+  box-shadow: 0 10px 35px #0003;
+  border: 1px solid #ffffff24;
+}
+.chapter-home :is(section, main, [id]) {
+  scroll-margin-top: 120px;
+}
+.story-toc > details {
+  top: 120px;
+}
+.chapter-finance-report {
+  background: var(--chapter-card);
+  border: 1px solid var(--chapter-border);
+}
+.chapter-home :is(a, button, summary, [role="combobox"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    color 180ms,
+    background-color 180ms,
+    border-color 180ms,
+    box-shadow 180ms,
+    transform 180ms;
+}
+.chapter-home :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--chapter-accent);
+  outline-offset: 5px;
+}
+.chapter-home :is(button, summary) {
+  cursor: pointer;
+}
+.chapter-home summary:hover {
+  color: var(--chapter-accent);
+}
+.inline-photo img,
+.journal-card img {
+  transition: transform 350ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .inline-photo:hover img {
+    transform: scale(1.025);
+  }
+}
+.journal-card:hover h2 {
+  color: var(--chapter-accent);
+}
+.finance-workspace {
+  padding-top: 12px;
+}
+.finance-filter {
+  padding: 20px 0 30px;
+  border-bottom: 1px solid var(--chapter-border);
+  margin-bottom: 36px;
+}
+.public-page main {
+  min-height: 60vh;
+}
+.public-intro {
+  max-width: 1440px;
+  margin: auto;
+  padding: 190px 7% 34px;
+}
+.public-intro > .chapter-eyebrow,
+.section-heading > .chapter-eyebrow,
+.history-profile .chapter-eyebrow {
+  color: var(--chapter-accent);
+  margin-bottom: 20px;
+}
+.public-intro h1 {
+  font-size: clamp(44px, 5.5vw, 78px);
+  max-width: 950px;
+  line-height: 1.05;
+}
+.intro-description {
+  color: var(--chapter-muted);
+  max-width: 640px;
+  margin-top: 28px;
+  font-size: 17px;
+  line-height: 1.8;
+}
+.source-note a,
+figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.public-section {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 60px 7%;
+}
+.section-heading {
+  margin-bottom: 32px;
+  max-width: 780px;
+}
+.section-heading > p:last-child {
+  margin-top: 18px;
+  color: var(--chapter-muted);
+  max-width: 620px;
+}
+.panel-section {
+  background: var(--chapter-panel);
+  margin: 24px 16px;
+  border-radius: 28px;
+  max-width: none;
+}

@@ -1,0 +1,144 @@
+.story-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 28px;
+  margin: 16px;
+  min-height: 640px;
+  height: 78svh;
+  max-height: 900px;
+  display: flex;
+  align-items: end;
+  padding: 180px 6% 65px;
+  background: #0b1730;
+  color: white;
+}
+.story-hero > img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.story-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #030c1bf5, #030c1b80 45%, #030c1b20);
+}
+.story-hero-copy {
+  max-width: 900px;
+}
+.story-hero .chapter-eyebrow {
+  color: #f0d59b;
+}
+.story-hero h1 {
+  font-size: clamp(44px, 5.6vw, 80px);
+  margin-top: 22px;
+}
+.story-hero-copy > p:last-child {
+  margin-top: 24px;
+  max-width: 630px;
+  color: #e1e7f0;
+  font-size: 16px;
+}
+.story-meta {
+  padding-block: 10px 45px;
+}
+.story-meta dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 35px;
+}
+.story-meta dt {
+  color: var(--chapter-muted);
+  font-size: 11px;
+}
+.story-meta dd {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.reading-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 250px) minmax(0, 720px);
+  gap: 8%;
+  padding: 35px 7% 50px;
+  max-width: 1400px;
+  margin: auto;
+}
+.story-toc > details {
+  position: sticky;
+  top: 28px;
+  border-left: 1px solid var(--chapter-border);
+  padding-left: 23px;
+}
+.story-toc summary {
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  /* Padding, not flex, so the disclosure marker stays. */
+  padding-block: 11px;
+}
+.story-toc nav {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+.story-toc a {
+  font-size: 12px;
+  color: var(--chapter-muted);
+  min-height: 30px;
+}
+.story-toc a:hover {
+  color: var(--chapter-accent);
+}
+.story-body {
+  font-size: 17px;
+  line-height: 1.9;
+}
+.story-body > section {
+  margin-bottom: 52px;
+  scroll-margin-top: 35px;
+}
+.story-body h2 {
+  font-size: clamp(27px, 2.8vw, 38px);
+  margin-bottom: 24px;
+}
+.story-body p {
+  color: var(--chapter-muted);
+  margin-bottom: 22px;
+}
+.story-body figure {
+  margin-block: 35px;
+}
+.inline-photo {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.inline-photo img {
+  width: 100%;
+  height: auto;
+}
+.inline-photo span {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  background: #0b1730df;
+  color: white;
+  font-size: 11px;
+  padding: 8px 15px;
+  border-radius: 999px;
+}
+.chapter-home figcaption {
+  margin-top: 14px;
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--chapter-muted);
+}

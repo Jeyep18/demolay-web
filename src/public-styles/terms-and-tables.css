@@ -1,0 +1,56 @@
+.term-selector {
+  padding-top: 10px;
+  display: grid;
+  grid-template-columns: 170px 240px 1fr;
+  gap: 24px;
+  align-items: end;
+}
+.term-selector label {
+  display: block;
+  font-size: 11px;
+  color: var(--chapter-muted);
+  margin-bottom: 10px;
+}
+.term-selector button {
+  min-height: 46px;
+  border-radius: 12px;
+  border-color: var(--chapter-border);
+  background: var(--chapter-card);
+  color: var(--chapter-text);
+}
+.term-selector button > span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.term-options {
+  max-width: calc(100vw - 32px);
+  background: var(--chapter-card);
+  color: var(--chapter-text);
+  border-color: var(--chapter-border);
+}
+.term-options [role="option"] {
+  min-height: 44px;
+}
+.public-page table {
+  color: var(--chapter-text);
+  font-size: 13px;
+  min-width: 650px;
+}
+.public-page th {
+  color: var(--chapter-muted);
+  font-size: 11px;
+  white-space: normal;
+}
+.public-page td {
+  padding-block: 18px;
+  white-space: normal;
+}
+.public-page tr {
+  border-color: var(--chapter-border);
+}
+.public-page tr:hover {
+  background: transparent;
+}

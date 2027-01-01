@@ -1,0 +1,209 @@
+/* Visitor homepage, activity lists, and membership guide. */
+.chapter-welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 78px);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: clamp(130px, 12vw, 178px) 5.3% clamp(40px, 6vw, 88px);
+  background: #0b1730;
+}
+.chapter-welcome .chapter-hero-copy {
+  padding-top: 0;
+}
+.chapter-welcome h1 {
+  max-width: 12ch;
+  font-size: clamp(46px, 5.3vw, 84px);
+  text-wrap: balance;
+}
+.chapter-welcome .chapter-hero-intro {
+  font-size: clamp(15px, 1.3vw, 18px);
+}
+.chapter-welcome .chapter-hero-actions {
+  padding: 0;
+}
+.chapter-welcome .chapter-hero-actions .chapter-text-link {
+  display: inline-flex;
+  color: #f3e3bf;
+}
+.chapter-welcome .chapter-hero-photo {
+  position: relative;
+  z-index: 0;
+  inset: auto;
+  height: auto;
+  margin: 0;
+}
+.chapter-welcome .chapter-hero-photo img {
+  display: block;
+  height: auto;
+  border-radius: 20px;
+}
+.chapter-welcome figcaption {
+  margin-top: 8px;
+  color: #d0d8e7;
+  font-size: 12px;
+}
+.chapter-home a.chapter-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.home-activities-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 28px;
+  margin-bottom: 28px;
+}
+.home-activities-heading p,
+.home-activity-empty,
+.event-attendance p {
+  color: var(--chapter-muted);
+  margin-top: 12px;
+}
+.home-activities .event-card-copy > p:not(.chapter-eyebrow),
+.events-upcoming .event-card-copy > p:not(.chapter-eyebrow) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.event-card-image.is-portrait img {
+  object-fit: contain;
+}
+.home-chapter,
+.chapter-milestone {
+  border-top: 1px solid var(--chapter-border);
+}
+.chapter-milestone .prose > h3 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+.event-attendance,
+.events-pending li {
+  border-top: 1px solid var(--chapter-border);
+}
+.events-pending li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 10px 0;
+}
+.events-pending a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.events-pending svg {
+  width: 16px;
+}
+.membership-guide {
+  align-items: start;
+}
+@media (min-width: 761px) {
+  .membership-guide {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+}
+.membership-details h2 {
+  margin-top: 32px;
+  font-size: clamp(25px, 3vw, 34px);
+}
+.membership-details h2:first-child {
+  margin-top: 0;
+}
+.membership-contact {
+  padding: clamp(18px, 4vw, 38px);
+  border: 1px solid var(--chapter-border);
+  border-radius: 22px;
+  background: var(--chapter-panel);
+}
+.membership-contact h2 {
+  font-size: clamp(25px, 3vw, 36px);
+  margin-top: 0;
+}
+.membership-contact .membership-facebook {
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.35;
+  padding-block: 8px;
+  margin-block: 18px 26px;
+}
+.membership-contact .membership-facebook svg {
+  flex: 0 0 32px;
+}
+.membership-contact h3 {
+  font-size: 19px;
+}
+.membership-contacts li {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--chapter-border);
+  border-radius: 14px;
+  background: var(--chapter-card);
+  margin-top: 12px;
+  padding: 12px 14px;
+}
+.membership-contact-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.membership-contacts a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.membership-contacts a svg {
+  flex: 0 0 16px;
+  width: 16px;
+  color: var(--chapter-accent);
+}
+.membership-contacts a :is(b, span > span) {
+  display: block;
+}
+.membership-contacts a span > span {
+  color: var(--chapter-muted);
+}
+.membership-contacts a:hover b {
+  text-decoration: underline;
+}
+.membership-contact-actions a + a {
+  border-top: 1px solid var(--chapter-border);
+}
+
+@media (min-width: 1024px) and (max-width: 1150px) {
+  .public-header .chapter-header-join {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 760px) {
+  .chapter-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 112px clamp(16px, 6vw, 30px) 24px;
+  }
+  .chapter-welcome h1 {
+    font-size: clamp(34px, 9vw, 56px);
+    margin-top: 14px;
+  }
+  .chapter-welcome .chapter-hero-intro {
+    margin-top: 14px;
+  }
+  .chapter-welcome .chapter-hero-actions {
+    margin-top: 20px;
+  }
+  .membership-guide {
+    padding-top: 24px;
+  }
+}

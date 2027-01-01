@@ -1,0 +1,188 @@
+.finance-page-heading {
+  max-width: 1440px;
+  margin: auto;
+  padding: 180px 7% 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: end;
+  gap: 50px;
+}
+.finance-page-heading .public-intro {
+  padding: 0;
+  margin: 0;
+}
+.finance-page-heading .public-intro h1 {
+  font-size: clamp(40px, 4.3vw, 62px);
+}
+.finance-page-heading .intro-description {
+  font-size: 15px;
+  margin-top: 20px;
+}
+.public-page .finance-page-heading .finance-filter {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 22px;
+  margin: 0;
+  border: 1px solid var(--chapter-border);
+  border-radius: 20px;
+  background: var(--chapter-card);
+}
+.chapter-home .compact-virtues {
+  max-width: 1280px;
+  margin: 30px auto;
+  padding: 40px;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 40px;
+}
+.compact-virtues .section-heading {
+  margin: 0;
+}
+.compact-virtues .section-heading h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.15;
+}
+.compact-virtues .section-heading > p:last-child {
+  font-size: 13px;
+}
+.compact-virtues .virtue-wheel {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 28px;
+}
+.compact-virtues .virtue-wheel-dial {
+  max-width: 260px;
+}
+.compact-virtues .virtue-wheel-dial .font-serif {
+  font-size: 17px;
+}
+.compact-virtues .virtue-wheel-detail {
+  min-height: 180px;
+}
+.compact-virtues .virtue-wheel-detail h3 {
+  font-size: 27px;
+  margin-top: 14px;
+}
+.compact-virtues .virtue-wheel-detail p {
+  color: #c5cbd5;
+  font-size: 13px;
+  margin-top: 16px;
+}
+.compact-virtues .virtue-wheel-detail p:first-child {
+  color: #ddc385;
+  font-size: 10px;
+  margin: 0;
+}
+.compact-virtues .virtue-wheel-detail p:last-child {
+  font-size: 11px;
+}
+.completed-events {
+  border-top: 1px solid var(--chapter-border);
+}
+.completed-events .section-heading h2 {
+  font-size: 30px;
+}
+.completed-event-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  border-top: 1px solid var(--chapter-border);
+  padding: 24px 0;
+}
+.completed-event-row img {
+  width: 112px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.completed-event-row .chapter-eyebrow {
+  font-size: 9px;
+  color: var(--chapter-muted);
+}
+.completed-event-row h3 {
+  font-size: 23px;
+  margin: 6px 0;
+}
+.completed-event-row p:last-child {
+  font-size: 12px;
+  color: var(--chapter-muted);
+}
+.archive-read {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+}
+.archive-read svg {
+  width: 17px;
+}
+.completed-event-row:hover h3,
+.completed-event-row:hover .archive-read {
+  color: var(--chapter-accent);
+}
+.completed-event-row:hover {
+  background: var(--chapter-panel);
+}
+@media (max-width: 1100px) {
+  .finance-page-heading {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 28px;
+  }
+  .chapter-home .compact-virtues {
+    margin-inline: 16px;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .compact-virtues .virtue-wheel {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .finance-page-heading {
+    grid-template-columns: 1fr;
+    padding-top: 140px;
+    gap: 28px;
+  }
+  .public-page .finance-page-heading .finance-filter {
+    padding: 18px;
+    gap: 12px;
+  }
+  .finance-page-heading .finance-filter button {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .chapter-home .compact-virtues {
+    margin-inline: 10px;
+    padding: 28px 22px;
+  }
+  .compact-virtues .virtue-wheel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 20px;
+  }
+  .compact-virtues .virtue-wheel-detail {
+    width: 100%;
+    max-width: 400px;
+    min-height: 170px;
+  }
+  .completed-event-row {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .completed-event-row img {
+    width: 72px;
+    height: 72px;
+  }
+  .completed-event-row h3 {
+    font-size: 20px;
+  }
+  .completed-event-row p:last-child {
+    display: none;
+  }
+  .archive-read {
+    grid-column: 2;
+  }
+}
