@@ -142,7 +142,6 @@
 @media (max-width: 760px) {
   .finance-page-heading {
     grid-template-columns: 1fr;
-    padding-top: 140px;
     gap: 28px;
   }
   .public-page .finance-page-heading .finance-filter {

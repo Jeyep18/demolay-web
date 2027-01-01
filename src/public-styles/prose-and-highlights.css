@@ -8,12 +8,6 @@
   color: var(--chapter-muted);
   margin-top: 20px;
 }
-.over-budget {
-  color: #b13826;
-}
-html[data-chapter-theme="dark"] .over-budget {
-  color: #ffb7a9;
-}
 .back-links {
   display: flex;
   flex-wrap: wrap;
@@ -46,8 +40,6 @@ html[data-chapter-theme="dark"] .over-budget {
 .virtues-section {
   background: #0b1730;
   color: #f8f7f3;
-  max-width: none;
-  margin: 16px;
   border-radius: 28px;
 }
 .virtues-section .section-heading p {

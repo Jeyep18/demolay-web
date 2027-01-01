@@ -20,7 +20,6 @@
   border-radius: 20px;
   background: var(--chapter-card);
   overflow: hidden;
-  transition: border-color 160ms ease;
 }
 .fund-card > img {
   width: 100%;
@@ -85,7 +84,6 @@
 .fund-card .fund-note {
   margin-top: 8px;
 }
-.fund-card:focus-visible,
 .fund-panel summary:focus-visible {
   outline: 2px solid var(--chapter-accent);
   outline-offset: 3px;

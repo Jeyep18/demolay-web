@@ -1,8 +1,5 @@
 .term-selector {
-  padding-top: 10px;
   display: grid;
-  grid-template-columns: 170px 240px 1fr;
-  gap: 24px;
   align-items: end;
 }
 .term-selector label {
@@ -33,20 +30,6 @@
 }
 .term-options [role="option"] {
   min-height: 44px;
-}
-.public-page table {
-  color: var(--chapter-text);
-  font-size: 13px;
-  min-width: 650px;
-}
-.public-page th {
-  color: var(--chapter-muted);
-  font-size: 11px;
-  white-space: normal;
-}
-.public-page td {
-  padding-block: 18px;
-  white-space: normal;
 }
 .public-page tr {
   border-color: var(--chapter-border);
