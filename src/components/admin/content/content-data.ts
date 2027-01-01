@@ -104,6 +104,16 @@ export function toForm(
     mediaIds: record?.media_ids ?? [],
   };
 }
+export function startForm(
+  kind: Kind,
+  record: Content | null,
+  page: FixedPage | undefined,
+): StoryForm {
+  const form = toForm(kind, record);
+  if (page && !record) return { ...form, slug: page.slug, title: page.heading ? "" : page.name };
+  // One empty part to write in; it is left out when it stays empty.
+  return kind === "event" && !form.parts.length ? { ...form, parts: [newPart()] } : form;
+}
 const usedParts = (form: StoryForm) => form.parts.filter((p) => p.title.trim() || p.text.trim());
 // Two forms with the same content give the same text. Screen-only keys and empty parts are left out.
 export const formKey = (form: StoryForm) =>
@@ -143,6 +153,12 @@ export function slugChoices(kind: Kind, form: StoryForm): string[] {
   const year = /\d{4}/.exec(when)?.[0];
   const dated = year && !base.split("-").includes(year) ? `${base}-${year}` : base;
   return [...new Set([base, dated, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${dated}-${n}`)])];
+}
+
+export function withAddress(kind: Kind, form: StoryForm, ownSlug: boolean): StoryForm {
+  if (ownSlug) return form;
+  const choices = slugChoices(kind, form);
+  return choices.includes(form.slug) ? form : { ...form, slug: choices[0]! };
 }
 
 // Headings give each part its link name. Parts already on the website keep theirs.
