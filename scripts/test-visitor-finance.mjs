@@ -14,6 +14,7 @@ for (const name of [
   "package.json",
   "tsconfig.json",
   "vite.config.ts",
+  "wrangler.jsonc",
   "wrangler.visitor.jsonc",
 ]) {
   await cp(name, join(root, name), { recursive: true });
