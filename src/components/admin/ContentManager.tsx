@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { contentAt, sectionForKind } from "./admin-url.ts";
 import { AdminLink, BackLink, useGo } from "./navigation";
 import { ContentList, firstView } from "./content/ContentList";
@@ -27,6 +27,8 @@ export function ContentManager({
   const [editor, setEditor] = useState<{ key: string; record: Content | null }>();
   // The version saved on the way to the review screen, which then says so.
   const [savedVersion, setSavedVersion] = useState(0);
+  const openLoaded = useCallback((record: Content) => setEditor({ key: record.id, record }), []);
+  const openMissing = useCallback((slug: string) => setEditor({ key: slug, record: null }), []);
   useEffect(() => {
     if (!recordId) setEditor(undefined);
   }, [recordId]);
@@ -52,16 +54,10 @@ export function ContentManager({
         kind={kind}
         slug={page.slug}
         name={page.name}
-        missing={() => setEditor({ key: page.slug, record: null })}
+        missing={openMissing}
       />
     ) : (
-      <RecordLoader
-        key={recordId}
-        api={api}
-        kind={kind}
-        id={recordId}
-        loaded={(record) => setEditor({ key: record.id, record })}
-      />
+      <RecordLoader key={recordId} api={api} kind={kind} id={recordId} loaded={openLoaded} />
     );
   if (review && open.record)
     return (
@@ -110,9 +106,7 @@ function RecordLoader({
   const record = remote.data;
   useEffect(() => {
     if (record?.kind === kind) loaded(record);
-    // `loaded` changes on every render; the record is what matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [record, kind]);
+  }, [record, kind, loaded]);
   return (
     <section>
       <BackLink to={{ section: sectionForKind(kind) }}>{words[kind].list}</BackLink>
@@ -140,7 +134,7 @@ function PageLoader({
   kind: Kind;
   slug: string;
   name: string;
-  missing: () => void;
+  missing: (slug: string) => void;
 }) {
   const go = useGo();
   const remote = useRemote<{ items: Content[] }>(api, `/api/admin/content?kind=${kind}&page=1`);
@@ -149,10 +143,8 @@ function PageLoader({
     if (!data) return;
     const record = data.items.find((item) => item.slug === slug);
     if (record) void go(contentAt(record), { saved: true });
-    else missing();
-    // `missing` changes on every render; the answer is what matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, slug]);
+    else missing(slug);
+  }, [data, slug, go, missing]);
   return (
     <section>
       <BackLink to={{ section: sectionForKind(kind) }}>{words[kind].list}</BackLink>

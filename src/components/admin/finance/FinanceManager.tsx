@@ -112,9 +112,7 @@ export function FinanceManager({
         go(to, { saved: true });
       },
     };
-    // `reload` is a new function on every render but always does the same thing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, overview, owner, capabilities, busy, counts, place, go]);
+  }, [api, overview, owner, capabilities, busy, counts, place, go, reload]);
 
   const inside = !!id || view === "settings";
   const inTerm = termId ? { term: termId } : {};

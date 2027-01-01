@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -112,7 +113,8 @@ export function useRemote<T>(api: Api, path: string) {
       current = false;
     };
   }, [api, path, revision]);
-  return { data, error, loading, reload: () => setRevision((value) => value + 1) };
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+  return { data, error, loading, reload };
 }
 
 export function useUnsaved(dirty: boolean) {

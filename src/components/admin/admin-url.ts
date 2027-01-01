@@ -118,3 +118,12 @@ export function adminHref(location: AdminLocation) {
   const query = new URLSearchParams(toSearch(location)).toString();
   return query ? `/admin?${query}` : "/admin";
 }
+
+export function returnPlace(
+  saved: string | null,
+  currentSection: SectionId,
+): AdminLocation | undefined {
+  if (!saved || currentSection !== "home") return undefined;
+  const to = parseLocation(Object.fromEntries(new URLSearchParams(saved)));
+  return to.section === "home" ? undefined : to;
+}
