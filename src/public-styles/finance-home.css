@@ -1,0 +1,41 @@
+/* Homepage finance summary: a short statement that adds up from opening to closing balance. */
+.home-finance-list {
+  padding: 6px 22px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.home-finance-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--chapter-border);
+}
+.home-finance-list dt {
+  color: var(--chapter-muted);
+  font-size: 14px;
+}
+.home-finance-list dd {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.home-finance-list > div:last-child {
+  border-bottom: 0;
+}
+.home-finance-list > div:last-child :is(dt, dd) {
+  color: var(--chapter-text);
+  font-weight: 500;
+}
+.home-finance-list > div:last-child dd {
+  font-size: 28px;
+}
+.chapter-finance-report .chapter-report-top {
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+.chapter-report-top h3 {
+  font-size: 18px;
+}
+.chapter-transparency .chapter-button {
+  margin-top: 28px;
+}

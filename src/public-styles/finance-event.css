@@ -1,0 +1,209 @@
+.fund-event {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-top: 12px;
+  padding: 20px 40px 20px 20px;
+}
+.fund-event.has-no-photo {
+  grid-template-columns: 1fr;
+  padding: 32px;
+}
+.fund-event > img {
+  grid-row: span 2;
+  width: 100%;
+  height: 100%;
+  max-height: 420px;
+  min-height: 260px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.fund-event-spent {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+.fund-event:not(:has(.fund-event-result)) > .fund-event-spent {
+  grid-row: span 2;
+}
+.fund-event-budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 15px;
+}
+.fund-event-budget .fund-note {
+  font-size: 15px;
+}
+.fund-event .fund-event-result .fund-left {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--chapter-text);
+  font-size: 16px;
+}
+.fund-event .fund-event-result .fund-left strong {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.fund-ring {
+  position: relative;
+  flex: none;
+  width: 148px;
+}
+.fund-ring svg {
+  width: 100%;
+  transform: rotate(-90deg);
+}
+.fund-ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--chapter-text) 22%, transparent);
+  stroke-width: 9;
+}
+.fund-ring circle + circle {
+  stroke: var(--chapter-accent);
+}
+.fund-ring.is-over circle + circle {
+  stroke: #c8664e;
+}
+.fund-ring p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--chapter-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+}
+.fund-ring strong {
+  color: var(--chapter-text);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.public-page .event-finances {
+  padding-block: 12px 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fund-card:hover {
+    border-color: var(--chapter-accent);
+  }
+  :is(.finance-workspace, .event-finances) .chapter-text-link:hover {
+    color: var(--chapter-accent);
+  }
+  .finance-workspace > .chapter-text-link:first-child:hover svg {
+    transform: translateX(-3px);
+  }
+  .fund-row > summary:hover {
+    background: var(--chapter-panel);
+  }
+}
+.public-page .fund-table {
+  min-width: 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.public-page .fund-table :is(th, td) {
+  padding: 11px 0 11px 20px;
+  border-top: 1px solid var(--chapter-border);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.public-page .fund-table :is(th, td):first-child {
+  width: 64px;
+  padding-left: 0;
+  color: var(--chapter-muted);
+  text-align: left;
+}
+.public-page .fund-table :is(th, td):nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+.public-page .fund-table th {
+  border-top: 0;
+  color: var(--chapter-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.fund-table strong {
+  font-weight: 500;
+}
+.fund-table small {
+  display: block;
+  color: var(--chapter-muted);
+  font-size: 13px;
+}
+@media (max-width: 1023px) {
+  .fund-overview,
+  .fund-event {
+    grid-template-columns: 1fr;
+  }
+  .fund-event {
+    padding: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .public-page .finance-page-heading {
+    padding-top: 130px;
+  }
+  .fund-overview,
+  .fund-panel {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+  .fund-pair {
+    grid-template-columns: 1fr;
+  }
+  .fund-event {
+    padding: 14px 14px 24px;
+  }
+  .fund-event > img {
+    min-height: 0;
+    aspect-ratio: 16/9;
+  }
+  .fund-event-spent {
+    gap: 18px;
+  }
+  .fund-ring {
+    width: 116px;
+  }
+  .fund-ring strong {
+    font-size: 24px;
+  }
+  .fund-event .fund-left strong {
+    font-size: 36px;
+  }
+  .fund-chart figcaption {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .fund-readout {
+    text-align: left;
+  }
+  .fund-plot-area {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+  .public-page .fund-table :is(th, td) {
+    padding-left: 10px;
+    font-size: 13px;
+  }
+  .public-page .fund-table :is(th, td):first-child {
+    width: 46px;
+  }
+  /* The chart already shows the running balance; phones need the room for descriptions. */
+  .public-page .fund-table :is(th, td):nth-child(4),
+  .public-page .fund-table tbody tr:first-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fund-panel summary > svg {
+    transition: none;
+  }
+}
