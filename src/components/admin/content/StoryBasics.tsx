@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { manilaDate } from "@/lib/chapter-events";
 import { Field, TextField, type Api, type Kind } from "../shared";
 import { EventPicker } from "./EventPicker";
@@ -11,14 +12,11 @@ type BasicsProps = {
   field: (key: string) => FieldProps;
 };
 
-function EventBasics({
-  values,
-  setValue,
-  field,
-  timeType,
-}: BasicsProps & {
-  timeType: "time" | "text";
-}) {
+function EventBasics({ values, setValue, field }: BasicsProps) {
+  // A record that already had an old-style time such as "9 AM to 12 NN" keeps its text field.
+  const [timeType] = useState(() =>
+    values["time"] && !/^\d{2}:\d{2}$/.test(values["time"]) ? "text" : "time",
+  );
   const passed = values["state"] === "planned" && !!values["iso"] && values["iso"] < manilaDate();
   return (
     <>
@@ -246,18 +244,16 @@ export function StoryBasics({
   setValue,
   field,
   api,
-  timeType,
   hasOldBody,
 }: BasicsProps & {
   kind: Kind;
   api: Api;
-  timeType: "time" | "text";
   hasOldBody: boolean;
 }) {
   const shared = { values, setValue, field };
   switch (kind) {
     case "event":
-      return <EventBasics {...shared} timeType={timeType} />;
+      return <EventBasics {...shared} />;
     case "article":
       return <ArticleBasics {...shared} />;
     case "history":

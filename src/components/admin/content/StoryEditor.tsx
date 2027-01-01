@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,31 +10,25 @@ import {
   Notice,
   StatusLabel,
   TextField,
-  errorMessage,
   useUnsaved,
   type Api,
   type Content,
   type Kind,
 } from "../shared";
 import {
-  checkForm,
-  formKey,
   maxParts,
   newPart,
-  slugChoices,
-  toForm,
-  type FormError,
   type Part,
   showsPhotos,
   words,
   type FixedPage,
-  type StoryForm,
 } from "./content-data.ts";
 import { PolicyWarning } from "./PageList";
 import { ParagraphsField, blankLine } from "./ParagraphsField";
 import { PhotoPicker } from "./PhotoPicker";
 import { StoryBasics } from "./StoryBasics";
-import { saveStory } from "./story-save.ts";
+import { useStoryForm } from "./use-story-form.ts";
+import { useStorySave } from "./use-story-save.ts";
 
 export function StoryEditor({
   api,
@@ -54,114 +48,29 @@ export function StoryEditor({
   reload: () => void;
 }) {
   const { name, list, path } = words[kind];
-  const locked = record?.was_published === true;
-  const start = (from: Content | null): StoryForm => {
-    const form = toForm(kind, from);
-    if (page && !from) return { ...form, slug: page.slug, title: page.heading ? "" : page.name };
-    // One empty part to write in; it is left out when it stays empty.
-    return kind === "event" && !form.parts.length ? { ...form, parts: [newPart()] } : form;
-  };
-  const [form, setForm] = useState(() => start(record));
-  const [base, setBase] = useState(form);
-  const [errors, setErrors] = useState<FormError[]>([]);
-  // The address follows the title until someone writes their own or the record is approved.
-  const [ownSlug, setOwnSlug] = useState(
-    () => !!record && (locked || !slugChoices(kind, form).includes(form.slug)),
-  );
-  const [editSlug, setEditSlug] = useState(false);
+  const story = useStoryForm(kind, record, page);
+  const { form, base, errors, locked, editSlug, setEditSlug, dirty, change, setValue, field } =
+    story;
+  const { busy, failure, conflict, summary, save } = useStorySave({
+    api,
+    kind,
+    record,
+    page,
+    story,
+    saved,
+  });
   const [uploading, setUploading] = useState(false);
-  const [busy, setBusy] = useState<"" | "save" | "review">("");
-  const [failure, setFailure] = useState("");
-  const [conflict, setConflict] = useState(false);
-  const [notice, setNotice] = useState("");
-  const summary = useRef<HTMLDivElement>(null);
-  // What was last sent, to recognise a save whose answer got lost on the way back.
-  const sent = useRef("");
-  // A record that already had an old-style time such as "9 AM to 12 NN" keeps its text field.
-  const [timeType] = useState<"time" | "text">(() =>
-    form.values["time"] && !/^\d{2}:\d{2}$/.test(form.values["time"]) ? "text" : "time",
-  );
-  // Where to show that the address is taken, for records whose address is never on screen.
-  const addressField = path ? "slug" : page ? "body" : "title";
-  const dirty = formKey(form) !== formKey(base);
   useUnsaved(dirty || uploading);
-
-  const errorOf = (field: string) => errors.find((e) => e.field === field)?.message;
-  const change = (update: (old: StoryForm) => StoryForm, ...fields: string[]) => {
-    setNotice("");
-    setErrors((old) => old.filter((e) => !fields.includes(e.field)));
-    setForm((old) => {
-      const next = update(old);
-      if (ownSlug) return next;
-      const choices = slugChoices(kind, next);
-      return choices.includes(old.slug) ? next : { ...next, slug: choices[0]! };
-    });
-  };
-  const setValue = (field: string) => (value: string) =>
-    change((old) => ({ ...old, values: { ...old.values, [field]: value } }), field, "slug");
-  const setPart = (part: Part, next: Partial<Part>, field: string) =>
+  const setPart = (part: Part, next: Partial<Part>, name: string) =>
     change(
       (old) => ({
         ...old,
         parts: old.parts.map((p) => (p.key === part.key ? { ...p, ...next } : p)),
       }),
-      `part-${part.key}-${field}`,
+      `part-${part.key}-${name}`,
     );
-  function show(found: FormError[]) {
-    setErrors(found);
-    if (found.some((e) => e.field === "slug")) setEditSlug(true);
-    requestAnimationFrame(() => summary.current?.focus());
-  }
-  useEffect(() => {
-    if (failure || conflict) summary.current?.focus();
-  }, [failure, conflict]);
-
-  async function save(review: boolean) {
-    setFailure("");
-    setConflict(false);
-    setNotice("");
-    const found = checkForm(kind, form);
-    if (found.length) return show(found);
-    setErrors([]);
-    if (record && !dirty) {
-      setNotice("Draft saved.");
-      return saved(record, review);
-    }
-    setBusy(review ? "review" : "save");
-    try {
-      const outcome = await saveStory({
-        api,
-        kind,
-        form,
-        record,
-        page,
-        ownSlug,
-        lastSent: sent.current,
-        onSending: (key) => {
-          sent.current = key;
-        },
-      });
-      if (outcome.status === "saved") {
-        sent.current = "";
-        // Same keys as before, so nothing on screen jumps while the saved text replaces the typed one.
-        setForm(outcome.form);
-        setBase(outcome.form);
-        setNotice("Draft saved.");
-        saved(outcome.record, review);
-      } else if (outcome.status === "address-taken") {
-        show([{ field: addressField, message: outcome.message }]);
-      } else if (outcome.status === "conflict") {
-        setConflict(true);
-      } else {
-        setFailure(errorMessage(outcome.cause));
-      }
-    } finally {
-      setBusy("");
-    }
-  }
 
   const status = record && recordStatus(record);
-  const field = (key: string) => ({ id: `f-${key}`, error: errorOf(key) });
 
   return (
     <section>
@@ -264,12 +173,7 @@ export function StoryEditor({
                 required
                 maxLength={100}
                 value={form.slug}
-                onChange={(value) => {
-                  setOwnSlug(true);
-                  setNotice("");
-                  setErrors((old) => old.filter((e) => e.field !== "slug"));
-                  setForm((old) => ({ ...old, slug: value.toLowerCase().replace(/\s+/g, "-") }));
-                }}
+                onChange={story.typeAddress}
                 hint={`The last part of the page’s address, after ${path}. It cannot change once the ${name} is approved.`}
                 {...field("slug")}
               />
@@ -303,7 +207,6 @@ export function StoryEditor({
               setValue={setValue}
               field={field}
               api={api}
-              timeType={timeType}
               hasOldBody={!!base.values["body"]}
             />
           </fieldset>
@@ -405,7 +308,7 @@ export function StoryEditor({
                 selected={form.mediaIds}
                 onChange={(mediaIds) => change((old) => ({ ...old, mediaIds }), "photos")}
                 onTyping={setUploading}
-                error={errorOf("photos")}
+                error={field("photos").error}
                 cover={!!path}
               />
             </fieldset>
@@ -415,7 +318,9 @@ export function StoryEditor({
             <Button type="button" variant="outline" onClick={() => void save(false)}>
               {busy === "save" ? "Saving…" : "Save draft"}
             </Button>
-            <span role="status">{notice || (dirty ? "Not saved yet" : "")}</span>
+            <span role="status">
+              {story.justSaved ? "Draft saved." : dirty ? "Not saved yet" : ""}
+            </span>
           </div>
         </fieldset>
       </form>

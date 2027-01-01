@@ -9,8 +9,10 @@ import {
   newPart,
   slugChoices,
   slugify,
+  startForm,
   toForm,
   toPayload,
+  withAddress,
 } from "../src/components/admin/content/content-data.ts";
 import { fitWithin, needsShrinking } from "../src/components/admin/content/photo-size.ts";
 import { saveContentSchema } from "../src/lib/cms-schema.ts";
@@ -52,6 +54,45 @@ test("web addresses come from the title", () => {
   ]);
   assert.equal(slugChoices("event", { ...form, title: "Fair 2026" })[1], "fair-2026-2");
   assert.equal(slugChoices("event", { ...form, title: "新年" })[0], "event-2026-12-27");
+});
+
+test("the address follows the title until it is the person's own", () => {
+  const form = { ...toForm("event", event), title: "River day" };
+  assert.equal(withAddress("event", form, false).slug, "river-day");
+  assert.equal(
+    withAddress("event", { ...form, slug: "river-day-2026" }, false).slug,
+    "river-day-2026",
+  );
+  assert.equal(withAddress("event", form, true).slug, "coastal-clean-up");
+});
+
+test("an event without a story starts with one empty part, and other records start as they are", () => {
+  const blank = startForm("event", null, undefined);
+  assert.deepEqual(
+    blank.parts.map(({ title, text }) => [title, text]),
+    [["", ""]],
+  );
+  const { parts } = startForm("event", event, undefined);
+  assert.deepEqual(
+    parts.map((part) => part.title),
+    ["What happened"],
+  );
+  const withoutStory = { ...event, payload: { ...event.payload, sections: [] } };
+  assert.equal(startForm("event", withoutStory, undefined).parts.length, 1);
+  assert.deepEqual(startForm("article", null, undefined).parts, []);
+});
+
+test("new page text starts at its page's address, and is named only when no heading shows", () => {
+  const home = { slug: "home", name: "Home page", where: "", heading: "Shown large." };
+  const privacy = { slug: "privacy", name: "Privacy notice", where: "" };
+  const start = (...args) => {
+    const { slug, title } = startForm(...args);
+    return { slug, title };
+  };
+  assert.deepEqual(start("settings", null, home), { slug: "home", title: "" });
+  assert.deepEqual(start("policy", null, privacy), { slug: "privacy", title: "Privacy notice" });
+  const written = { slug: "home", title: "Welcome", payload: { body: ["One."] }, media_ids: [] };
+  assert.deepEqual(start("settings", written, home), { slug: "home", title: "Welcome" });
 });
 
 test("records survive the form unchanged and pass the server's schema", () => {
