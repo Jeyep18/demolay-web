@@ -21,6 +21,13 @@ const oauthAssets = new Map([
   ["/oauth/terms.html", "/oauth/terms.html"],
   ["/oauth/style.css", "/oauth/style.css"],
 ]);
+function isSignInAsset(path: string): boolean {
+  return (
+    path === "/favicon.png" ||
+    /^\/fonts\/[a-z0-9-]+\.(css|woff2)$/.test(path) ||
+    /^\/assets\/[^/]+\.(js|css)$/.test(path)
+  );
+}
 export function assetPath(url: URL): string | null {
   if (url.pathname.replace(/\/$/, "") === "/transparency" && url.search) {
     const term = url.searchParams.get("term") ?? undefined;
@@ -77,7 +84,7 @@ const site = {
     const admin = url.pathname === "/admin" || url.pathname.startsWith("/admin/");
     const staging = env.STAGING_REQUIRE_STAFF === "true";
     let refreshedCookies: string[] = [];
-    if (staging && !admin && !/^\/assets\/[^/]+\.(js|css)$/.test(url.pathname)) {
+    if (staging && !admin && !isSignInAsset(url.pathname)) {
       const session = await adminApi(
         new Request(new URL("/api/admin/session", url), { headers: request.headers }),
       );
