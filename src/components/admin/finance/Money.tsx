@@ -15,7 +15,8 @@ import {
   uncorrected,
   type Entry,
 } from "./finance-data.ts";
-import { ReceiptField, focusFirstError } from "./RecordForm";
+import { focusFirstError } from "../focus-first-error.ts";
+import { ReceiptField } from "./ReceiptField";
 
 function EntryStatus({ entry }: { entry: Entry }) {
   const { overview } = useFinance();
