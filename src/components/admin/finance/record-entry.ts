@@ -74,7 +74,7 @@ export function startRecord({
   return { accounts, blank };
 }
 
-type RecordFields = ReturnType<typeof startRecord>["blank"];
+export type RecordFields = ReturnType<typeof startRecord>["blank"];
 export type RecordErrors = Partial<Record<keyof RecordFields | "file", string>>;
 type RecordInput = { type: RecordType; form: RecordFields; file: File | undefined };
 

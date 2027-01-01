@@ -1,12 +1,10 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 import { manilaDate } from "@/lib/chapter-events";
 import type { AdminLocation } from "../admin-url.ts";
-import { Field, TextField, useUnsaved } from "../shared";
+import { useUnsaved } from "../shared";
 import { focusFirstError } from "../focus-first-error.ts";
 import { BackLink, financeAt, useFinance } from "./context";
-import { incomeKinds } from "./finance-data.ts";
-import { ReceiptField } from "./ReceiptField";
+import { RecordEditor } from "./RecordEditor";
 import {
   startRecord,
   validateRecord,
@@ -15,10 +13,10 @@ import {
   type RecordType,
 } from "./record-entry.ts";
 
-const words: Record<RecordType, { title: string; name: string; save: string }> = {
-  expense: { title: "Record expense", name: "expense", save: "Save expense" },
-  income: { title: "Record income", name: "income", save: "Save income" },
-  correction: { title: "Correct the balance", name: "correction", save: "Save correction" },
+const words: Record<RecordType, { title: string; name: string }> = {
+  expense: { title: "Record expense", name: "expense" },
+  income: { title: "Record income", name: "income" },
+  correction: { title: "Correct the balance", name: "correction" },
 };
 
 export function RecordForm({
@@ -30,8 +28,7 @@ export function RecordForm({
   from: string | undefined;
   project: string | undefined;
 }) {
-  const { api, overview, term, openTerm, canRecord, solo, busy, run, finish, counts } =
-    useFinance();
+  const { api, overview, term, openTerm, canRecord, solo, run, finish, counts } = useFinance();
   const correcting = type === "correction";
   const { accounts, blank } = startRecord({
     type,
@@ -57,7 +54,7 @@ export function RecordForm({
     setForm((old) => ({ ...old, [field]: value }));
     setErrors(({ [field]: _, ...rest }) => rest);
   };
-  const { title, name, save } = words[type];
+  const { title, name } = words[type];
   const back: AdminLocation = correcting
     ? financeAt({ view: "money", id: "check" })
     : project
@@ -113,174 +110,21 @@ export function RecordForm({
   }
 
   return (
-    <>
-      <BackLink to={back}>
-        {correcting ? "Check the balance" : project ? "Back to the project" : "Money in and out"}
-      </BackLink>
-      <h1 tabIndex={-1}>{title}</h1>
-      {correcting && (
-        <p>
-          Use this only when you have looked for the missing record and cannot find it. It stays in
-          the history with your reason.
-        </p>
-      )}
-      <form className="admin-short-form" onSubmit={(e) => void submit(e)} noValidate>
-        <fieldset disabled={busy}>
-          {correcting && (
-            <Field label="What is wrong?" required>
-              {(id) => (
-                <select
-                  id={id}
-                  value={form.direction}
-                  onChange={(e) => set("direction")(e.target.value)}
-                >
-                  <option value="in">We have more money than the records show</option>
-                  <option value="out">We have less money than the records show</option>
-                </select>
-              )}
-            </Field>
-          )}
-          <TextField
-            label={correcting ? "Difference (₱)" : "How much? (₱)"}
-            required
-            inputMode="decimal"
-            value={form.amount}
-            onChange={set("amount")}
-            maxLength={18}
-            error={errors.amount}
-          />
-          {type === "income" && (
-            <Field label="Where did it come from?" required error={errors.kind}>
-              {(id, state) => (
-                <select
-                  id={id}
-                  {...state}
-                  value={form.kind}
-                  onChange={(e) => set("kind")(e.target.value)}
-                >
-                  <option value="">Choose one</option>
-                  {Object.entries(incomeKinds).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          )}
-          {correcting ? (
-            <TextField
-              label="Why is a correction needed?"
-              required
-              value={form.reason}
-              onChange={set("reason")}
-              maxLength={1000}
-              error={errors.reason}
-            />
-          ) : (
-            <TextField
-              label={type === "expense" ? "What was it for?" : "Short description"}
-              required
-              value={form.description}
-              onChange={set("description")}
-              maxLength={300}
-              hint={
-                type === "expense"
-                  ? "For example: snacks for the clean-up. This can appear in the public report, so leave out personal details."
-                  : "For example: March dues. This can appear in the public report, so leave out personal details."
-              }
-              error={errors.description}
-            />
-          )}
-          <Field label="Is it for a project?">
-            {(id) => (
-              <select id={id} value={form.project} onChange={(e) => set("project")(e.target.value)}>
-                <option value="">No, it is for the chapter in general</option>
-                {overview.projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-                <option value="new">Yes, a new project…</option>
-              </select>
-            )}
-          </Field>
-          {form.project === "new" && (
-            <TextField
-              label="New project name"
-              required
-              value={form.newProject}
-              onChange={set("newProject")}
-              maxLength={200}
-              error={errors.newProject}
-            />
-          )}
-          {accounts.length > 1 && (
-            <Field
-              label={
-                correcting
-                  ? "Where is the difference?"
-                  : type === "expense"
-                    ? "Paid from"
-                    : "Received in"
-              }
-              required
-              error={errors.account}
-            >
-              {(id, state) => (
-                <select
-                  id={id}
-                  {...state}
-                  value={form.account}
-                  onChange={(e) => set("account")(e.target.value)}
-                >
-                  <option value="">Choose one</option>
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          )}
-          <TextField
-            label="Date"
-            type="date"
-            required
-            value={form.date}
-            onChange={set("date")}
-            error={errors.date}
-          />
-          {!correcting && (
-            <>
-              <ReceiptField file={file} onChange={setFile} error={errors.file} />
-              <details className="admin-details">
-                <summary>Add a category (optional)</summary>
-                <TextField
-                  label="Category"
-                  value={form.category}
-                  onChange={set("category")}
-                  maxLength={100}
-                  hint="Groups similar items in the public report, such as Supplies or Venue."
-                />
-              </details>
-            </>
-          )}
-          {accounts.length === 0 && (
-            <p className="admin-field-error">
-              An owner needs to add where the chapter keeps its money first, under Settings.
-            </p>
-          )}
-          <div className="admin-actions">
-            <Button type="submit" disabled={busy || accounts.length === 0}>
-              {busy ? "Saving…" : save}
-            </Button>
-          </div>
-          {!solo && <p className="admin-help">A second person confirms this before it counts.</p>}
-        </fieldset>
-      </form>
-    </>
+    <RecordEditor
+      type={type}
+      title={title}
+      back={{
+        to: back,
+        label: correcting
+          ? "Check the balance"
+          : project
+            ? "Back to the project"
+            : "Money in and out",
+      }}
+      accounts={accounts}
+      fields={{ form, errors, set, file, setFile }}
+      submit={submit}
+    />
   );
 }
 
