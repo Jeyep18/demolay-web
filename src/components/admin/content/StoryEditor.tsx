@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { manilaDate } from "@/lib/chapter-events";
 import { contentAt, sectionForKind } from "../admin-url.ts";
 import { AdminLink, BackLink } from "../navigation";
 import { recordStatus } from "../status.ts";
@@ -31,9 +30,10 @@ import {
   type FixedPage,
   type StoryForm,
 } from "./content-data.ts";
-import { EventPicker } from "./EventPicker";
 import { PolicyWarning } from "./PageList";
+import { ParagraphsField, blankLine } from "./ParagraphsField";
 import { PhotoPicker } from "./PhotoPicker";
+import { StoryBasics } from "./StoryBasics";
 import { saveStory } from "./story-save.ts";
 
 export function StoryEditor({
@@ -78,7 +78,7 @@ export function StoryEditor({
   // What was last sent, to recognise a save whose answer got lost on the way back.
   const sent = useRef("");
   // A record that already had an old-style time such as "9 AM to 12 NN" keeps its text field.
-  const [timeType] = useState(() =>
+  const [timeType] = useState<"time" | "text">(() =>
     form.values["time"] && !/^\d{2}:\d{2}$/.test(form.values["time"]) ? "text" : "time",
   );
   // Where to show that the address is taken, for records whose address is never on screen.
@@ -161,30 +161,7 @@ export function StoryEditor({
   }
 
   const status = record && recordStatus(record);
-  const planned = kind === "event" && form.values["state"] === "planned";
-  const passed = planned && !!form.values["iso"] && form.values["iso"] < manilaDate();
   const field = (key: string) => ({ id: `f-${key}`, error: errorOf(key) });
-  const paragraphs = (
-    key: string,
-    label: string,
-    value: string,
-    set: (value: string) => void,
-    rows: number,
-    hint?: string,
-  ) => (
-    <Field label={label} required {...field(key)} {...(hint && { hint })}>
-      {(id, state) => (
-        <Textarea
-          id={id}
-          {...state}
-          rows={rows}
-          value={value}
-          onChange={(event) => set(event.target.value)}
-        />
-      )}
-    </Field>
-  );
-  const blankLine = "Leave a blank line between paragraphs.";
 
   return (
     <section>
@@ -320,264 +297,86 @@ export function StoryEditor({
                 </p>
               )
             )}
-            {kind === "event" ? (
-              <>
-                <div className="admin-form-grid">
-                  <TextField
-                    label="Date"
-                    type="date"
-                    required
-                    value={form.values["iso"]!}
-                    onChange={setValue("iso")}
-                    {...field("iso")}
-                  />
-                  <TextField
-                    label="Start time"
-                    type={timeType}
-                    required
-                    maxLength={80}
-                    value={form.values["time"]!}
-                    onChange={setValue("time")}
-                    {...field("time")}
-                  />
-                </div>
-                <Field
-                  label="Has it happened?"
-                  {...field("state")}
-                  {...(passed && {
-                    hint: "This date has passed. If it took place, choose “Yes”.",
-                  })}
-                >
-                  {(id, state) => (
-                    <select
-                      id={id}
-                      {...state}
-                      value={form.values["state"]}
-                      onChange={(event) => setValue("state")(event.target.value)}
-                    >
-                      <option value="planned">Not yet, it is planned</option>
-                      <option value="completed">Yes, it took place</option>
-                    </select>
-                  )}
-                </Field>
-                <TextField
-                  label="Where"
-                  required
-                  maxLength={300}
-                  value={form.values["place"]!}
-                  onChange={setValue("place")}
-                  {...field("place")}
-                />
-                <div className="admin-form-grid">
-                  <TextField
-                    label="Organized by"
-                    required
-                    maxLength={200}
-                    value={form.values["host"]!}
-                    onChange={setValue("host")}
-                    {...field("host")}
-                  />
-                  <TextField
-                    label="Person responsible"
-                    required
-                    maxLength={200}
-                    value={form.values["lead"]!}
-                    onChange={setValue("lead")}
-                    {...field("lead")}
-                  />
-                </div>
-                {paragraphs(
-                  "summary",
-                  "Short summary",
-                  form.values["summary"]!,
-                  setValue("summary"),
-                  3,
-                  "One or two sentences. They appear under the title.",
-                )}
-              </>
-            ) : kind === "article" ? (
-              <>
-                <div className="admin-form-grid">
-                  <TextField
-                    label="Date"
-                    type="date"
-                    required
-                    value={form.values["date"]!}
-                    onChange={setValue("date")}
-                    {...field("date")}
-                  />
-                  <TextField
-                    label="Category"
-                    required
-                    maxLength={200}
-                    value={form.values["kicker"]!}
-                    onChange={setValue("kicker")}
-                    hint="For example: Chapter news."
-                    {...field("kicker")}
-                  />
-                </div>
-                {paragraphs(
-                  "excerpt",
-                  "Short introduction",
-                  form.values["excerpt"]!,
-                  setValue("excerpt"),
-                  3,
-                  "One or two sentences. They appear under the title and in the article list.",
-                )}
-              </>
-            ) : kind === "history" ? (
-              <>
-                <div className="admin-form-grid">
-                  <TextField
-                    label="Year or period"
-                    required
-                    maxLength={20}
-                    value={form.values["year"]!}
-                    onChange={setValue("year")}
-                    hint="For example: 2019 or 1990s."
-                    {...field("year")}
-                  />
-                  <TextField
-                    label="Label"
-                    required
-                    maxLength={200}
-                    value={form.values["label"]!}
-                    onChange={setValue("label")}
-                    hint="Small text above the title. For example: Our chapter."
-                    {...field("label")}
-                  />
-                </div>
-                {paragraphs(
-                  "snippet",
-                  "What happened?",
-                  form.values["snippet"]!,
-                  setValue("snippet"),
-                  5,
-                )}
-                {base.values["body"] && (
-                  <Field
-                    label="Longer text (not shown on the website)"
-                    hint={blankLine}
-                    {...field("body")}
-                  >
-                    {(id, state) => (
-                      <Textarea
-                        id={id}
-                        {...state}
-                        rows={6}
-                        value={form.values["body"]}
-                        onChange={(event) => setValue("body")(event.target.value)}
-                      />
-                    )}
-                  </Field>
-                )}
-              </>
-            ) : kind === "officer" ? (
-              <>
-                <TextField
-                  label="Term"
-                  required
-                  maxLength={100}
-                  value={form.values["term"]!}
-                  onChange={setValue("term")}
-                  hint="For example: 2026–2027."
-                  {...field("term")}
-                />
-                <EventPicker
-                  api={api}
-                  value={form.values["eventSlug"]!}
-                  onChange={setValue("eventSlug")}
-                  error={errorOf("eventSlug")}
-                />
-                {paragraphs(
-                  "summary",
-                  "What happened during the term?",
-                  form.values["summary"]!,
-                  setValue("summary"),
-                  6,
-                )}
-                {paragraphs(
-                  "lesson",
-                  "A lesson to carry forward",
-                  form.values["lesson"]!,
-                  setValue("lesson"),
-                  4,
-                )}
-              </>
-            ) : (
-              paragraphs("body", "Text", form.values["body"]!, setValue("body"), 12, blankLine)
-            )}
+            <StoryBasics
+              kind={kind}
+              values={form.values}
+              setValue={setValue}
+              field={field}
+              api={api}
+              timeType={timeType}
+              hasOldBody={!!base.values["body"]}
+            />
           </fieldset>
           {path && (
             <fieldset>
               <legend>{kind === "event" ? "Story (optional)" : "Story"}</legend>
-              {kind === "article"
-                ? paragraphs(
-                    "body",
-                    "Article text",
-                    form.values["body"]!,
-                    setValue("body"),
-                    14,
-                    blankLine,
-                  )
-                : form.parts.map((part, index) => (
-                    <div
-                      key={part.key}
-                      className={index ? "admin-part" : undefined}
-                      role="group"
-                      aria-label={`Part ${index + 1}`}
+              {kind === "article" ? (
+                <ParagraphsField
+                  label="Article text"
+                  value={form.values["body"]!}
+                  onChange={setValue("body")}
+                  rows={14}
+                  hint={blankLine}
+                  {...field("body")}
+                />
+              ) : (
+                form.parts.map((part, index) => (
+                  <div
+                    key={part.key}
+                    className={index ? "admin-part" : undefined}
+                    role="group"
+                    aria-label={`Part ${index + 1}`}
+                  >
+                    <TextField
+                      label="Heading"
+                      maxLength={200}
+                      value={part.title}
+                      onChange={(title) => setPart(part, { title }, "title")}
+                      {...(!index && { hint: "For example: What happened." })}
+                      {...field(`part-${part.key}-title`)}
+                    />
+                    <Field
+                      label="Text"
+                      {...(!index && { hint: blankLine })}
+                      {...field(`part-${part.key}-text`)}
                     >
-                      <TextField
-                        label="Heading"
-                        maxLength={200}
-                        value={part.title}
-                        onChange={(title) => setPart(part, { title }, "title")}
-                        {...(!index && { hint: "For example: What happened." })}
-                        {...field(`part-${part.key}-title`)}
-                      />
-                      <Field
-                        label="Text"
-                        {...(!index && { hint: blankLine })}
-                        {...field(`part-${part.key}-text`)}
-                      >
-                        {(id, state) => (
-                          <Textarea
-                            id={id}
-                            {...state}
-                            rows={8}
-                            value={part.text}
-                            onChange={(event) =>
-                              setPart(part, { text: event.target.value }, "text")
-                            }
-                          />
-                        )}
-                      </Field>
-                      {form.parts.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            if (
-                              (part.title.trim() || part.text.trim()) &&
-                              !window.confirm(`Remove “${part.title.trim() || "this part"}”?`)
-                            )
-                              return;
-                            change(
-                              (old) => ({
-                                ...old,
-                                parts: old.parts.filter((p) => p.key !== part.key),
-                              }),
-                              `part-${part.key}-title`,
-                              `part-${part.key}-text`,
-                            );
-                            document.getElementById("add-part")?.focus();
-                          }}
-                        >
-                          Remove this part
-                        </Button>
+                      {(id, state) => (
+                        <Textarea
+                          id={id}
+                          {...state}
+                          rows={8}
+                          value={part.text}
+                          onChange={(event) => setPart(part, { text: event.target.value }, "text")}
+                        />
                       )}
-                    </div>
-                  ))}
+                    </Field>
+                    {form.parts.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          if (
+                            (part.title.trim() || part.text.trim()) &&
+                            !window.confirm(`Remove “${part.title.trim() || "this part"}”?`)
+                          )
+                            return;
+                          change(
+                            (old) => ({
+                              ...old,
+                              parts: old.parts.filter((p) => p.key !== part.key),
+                            }),
+                            `part-${part.key}-title`,
+                            `part-${part.key}-text`,
+                          );
+                          document.getElementById("add-part")?.focus();
+                        }}
+                      >
+                        Remove this part
+                      </Button>
+                    )}
+                  </div>
+                ))
+              )}
               {kind === "event" && form.parts.length < maxParts && (
                 <Button
                   type="button"
