@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Tone } from "./status";
+import { ApiError } from "./api-error.ts";
 
 export type Session = {
   configured: boolean;
@@ -52,14 +53,7 @@ export type Media = {
 };
 export const UnsavedContext = createContext<(dirty: boolean) => void>(() => undefined);
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 export function errorMessage(error: unknown) {
   if (error instanceof ApiError) return error.message;
