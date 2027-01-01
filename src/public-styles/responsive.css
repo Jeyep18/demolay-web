@@ -126,11 +126,6 @@
   .history-timeline h3 {
     font-size: 23px;
   }
-  .term-selector {
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    padding-top: 15px;
-  }
   .term-selector button {
     width: 100%;
   }
@@ -146,10 +141,6 @@
 
 .public-page .finance-workspace {
   padding-top: 12px;
-}
-.public-page .finance-filter {
-  padding-top: 10px;
-  padding-bottom: 26px;
 }
 @media (max-width: 760px) {
   .public-page .finance-workspace {

@@ -15,9 +15,6 @@
 .chapter-home :is(section, main, [id]) {
   scroll-margin-top: 120px;
 }
-.story-toc > details {
-  top: 120px;
-}
 .chapter-finance-report {
   background: var(--chapter-card);
   border: 1px solid var(--chapter-border);
@@ -53,14 +50,6 @@
 }
 .journal-card:hover h2 {
   color: var(--chapter-accent);
-}
-.finance-workspace {
-  padding-top: 12px;
-}
-.finance-filter {
-  padding: 20px 0 30px;
-  border-bottom: 1px solid var(--chapter-border);
-  margin-bottom: 36px;
 }
 .public-page main {
   min-height: 60vh;

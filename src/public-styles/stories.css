@@ -71,7 +71,6 @@
 }
 .story-toc > details {
   position: sticky;
-  top: 28px;
   border-left: 1px solid var(--chapter-border);
   padding-left: 23px;
 }
@@ -101,7 +100,6 @@
 }
 .story-body > section {
   margin-bottom: 52px;
-  scroll-margin-top: 35px;
 }
 .story-body h2 {
   font-size: clamp(27px, 2.8vw, 38px);
