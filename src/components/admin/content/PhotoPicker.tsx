@@ -14,7 +14,7 @@ import {
   useReturnFocus,
 } from "../shared";
 import type { Api, Media } from "../shared";
-import { focusFirstError } from "../finance/RecordForm";
+import { focusFirstError } from "../focus-first-error.ts";
 import { maxPhotos } from "./content-data.ts";
 import {
   photoHint,

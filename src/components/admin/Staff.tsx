@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { focusFirstError } from "./finance/RecordForm";
+import { focusFirstError } from "./focus-first-error.ts";
 import { AdminLink, BackLink, useGo } from "./navigation";
 import {
   ApiError,

@@ -7,7 +7,7 @@ import { Field, StatusLabel, TextField, useUnsaved } from "../shared";
 import { BackLink, financeAt, useFinance, type Step } from "./context";
 import { parseAmount, peso, projectMoney, type Project } from "./finance-data.ts";
 import { EntryList, ReasonForm } from "./Money";
-import { focusFirstError } from "./RecordForm";
+import { focusFirstError } from "../focus-first-error.ts";
 
 function budgetText({ spent, budget, left }: ReturnType<typeof projectMoney>) {
   if (budget === null || left === null) return `${peso(spent)} spent, no budget set`;

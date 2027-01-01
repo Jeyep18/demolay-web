@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { manilaDate } from "@/lib/chapter-events";
 import type { AdminLocation } from "../admin-url.ts";
 import { Field, TextField, useUnsaved } from "../shared";
+import { focusFirstError } from "../focus-first-error.ts";
 import { BackLink, financeAt, useFinance } from "./context";
 import { incomeKinds } from "./finance-data.ts";
+import { ReceiptField } from "./ReceiptField";
 import {
   startRecord,
   validateRecord,
@@ -19,10 +20,6 @@ const words: Record<RecordType, { title: string; name: string; save: string }> =
   income: { title: "Record income", name: "income", save: "Save income" },
   correction: { title: "Correct the balance", name: "correction", save: "Save correction" },
 };
-
-export function focusFirstError(form: HTMLFormElement) {
-  requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
-}
 
 export function RecordForm({
   type,
@@ -67,20 +64,7 @@ export function RecordForm({
       ? financeAt({ view: "projects", id: project })
       : financeAt({ view: "money" });
 
-  if (!canRecord || term?.status !== "open")
-    return (
-      <>
-        <BackLink to={financeAt({ view: "money" })}>Money in and out</BackLink>
-        <h1 tabIndex={-1}>{title}</h1>
-        <p>
-          {!canRecord
-            ? "Your account can check records but not add them. An owner can change this under Staff."
-            : term
-              ? `${term.label} is closed, so nothing can be added to it.`
-              : "No term is open yet. An owner starts one under End of term."}
-        </p>
-      </>
-    );
+  if (!canRecord || term?.status !== "open") return <RecordingBlocked title={title} />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -300,33 +284,19 @@ export function RecordForm({
   );
 }
 
-export function ReceiptField({
-  file,
-  onChange,
-  error,
-}: {
-  file: File | undefined;
-  onChange: (file: File | undefined) => void;
-  error?: string | undefined;
-}) {
+function RecordingBlocked({ title }: { title: string }) {
+  const { canRecord, term } = useFinance();
   return (
-    <Field
-      label="Photo of the receipt"
-      hint="Optional, and you can add it later. JPEG, PNG, WebP or PDF, up to 10 MB. Receipts stay private."
-      error={error}
-    >
-      {(id, state) => (
-        <>
-          <Input
-            id={id}
-            {...state}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            onChange={(e) => onChange(e.target.files?.[0])}
-          />
-          {file && <span className="sr-only">Chosen: {file.name}</span>}
-        </>
-      )}
-    </Field>
+    <>
+      <BackLink to={financeAt({ view: "money" })}>Money in and out</BackLink>
+      <h1 tabIndex={-1}>{title}</h1>
+      <p>
+        {!canRecord
+          ? "Your account can check records but not add them. An owner can change this under Staff."
+          : term
+            ? `${term.label} is closed, so nothing can be added to it.`
+            : "No term is open yet. An owner starts one under End of term."}
+      </p>
+    </>
   );
 }

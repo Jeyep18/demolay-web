@@ -24,7 +24,7 @@ import {
   type Report,
 } from "./finance-data.ts";
 import { ReasonForm } from "./Money";
-import { focusFirstError } from "./RecordForm";
+import { focusFirstError } from "../focus-first-error.ts";
 
 function StepItem({
   title,

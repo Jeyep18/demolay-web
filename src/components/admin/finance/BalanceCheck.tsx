@@ -6,7 +6,7 @@ import { AdminLink } from "../navigation";
 import { StatusLabel, TextField } from "../shared";
 import { BackLink, financeAt, useFinance, type Step } from "./context";
 import { parseAmount, peso, recordedBalance, type Check } from "./finance-data.ts";
-import { focusFirstError } from "./RecordForm";
+import { focusFirstError } from "../focus-first-error.ts";
 
 const differenceText = (difference: number) =>
   difference === 0
