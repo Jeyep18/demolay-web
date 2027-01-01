@@ -7,7 +7,6 @@ import { contentAt, sectionForKind } from "../admin-url.ts";
 import { AdminLink, BackLink } from "../navigation";
 import { recordStatus } from "../status.ts";
 import {
-  ApiError,
   Field,
   Notice,
   StatusLabel,
@@ -25,7 +24,6 @@ import {
   newPart,
   slugChoices,
   toForm,
-  toPayload,
   type FormError,
   type Part,
   showsPhotos,
@@ -36,6 +34,7 @@ import {
 import { EventPicker } from "./EventPicker";
 import { PolicyWarning } from "./PageList";
 import { PhotoPicker } from "./PhotoPicker";
+import { saveStory } from "./story-save.ts";
 
 export function StoryEditor({
   api,
@@ -117,14 +116,6 @@ export function StoryEditor({
     if (failure || conflict) summary.current?.focus();
   }, [failure, conflict]);
 
-  // The record that uses an address, if any. The list puts an exact address first.
-  const holderOf = async (slug: string) => {
-    const { items } = await api<{ items: Content[] }>(
-      `/api/admin/content?kind=${kind}&q=${encodeURIComponent(slug)}&page=1`,
-    );
-    return items.find((item) => item.slug === slug && item.id !== record?.id);
-  };
-
   async function save(review: boolean) {
     setFailure("");
     setConflict(false);
@@ -137,80 +128,33 @@ export function StoryEditor({
       return saved(record, review);
     }
     setBusy(review ? "review" : "save");
-    let now = form;
-    let target = record;
-    const finish = (result: Content) => {
-      sent.current = "";
-      // Same keys as before, so nothing on screen jumps while the saved text replaces the typed one.
-      const next = { ...now, slug: result.slug };
-      setForm(next);
-      setBase(next);
-      setNotice("Draft saved.");
-      saved(result, review);
-    };
     try {
-      if (now.slug !== record?.slug) {
-        const choices = ownSlug ? [now.slug] : slugChoices(kind, now);
-        let free: string | undefined;
-        for (const slug of choices) {
-          const holder = await holderOf(slug);
-          if (!holder) {
-            free = slug;
-            break;
-          }
-          // An earlier try was saved although its answer never arrived: continue with that draft.
-          if (!record && sent.current && formKey(toForm(kind, holder)) === sent.current) {
-            target = holder;
-            free = slug;
-            break;
-          }
-        }
-        if (!free)
-          return show([
-            {
-              field: addressField,
-              message: page
-                ? "Someone has just written text for this page. Copy yours, then open theirs from the list."
-                : path
-                  ? `Another ${name} already uses this address. Add something to tell them apart, such as the year.`
-                  : "There are already several records with this name. Add something to tell them apart.",
-            },
-          ]);
-        now = { ...now, slug: free };
-      }
-      sent.current = formKey(now);
-      const result = await api<Content>("/api/admin/content", {
-        ...(target && { id: target.id, expectedVersion: target.version }),
+      const outcome = await saveStory({
+        api,
         kind,
-        slug: now.slug,
-        title: now.title.trim(),
-        payload: toPayload(kind, now, locked),
-        mediaIds: now.mediaIds,
+        form,
+        record,
+        page,
+        ownSlug,
+        lastSent: sent.current,
+        onSending: (key) => {
+          sent.current = key;
+        },
       });
-      finish(result);
-    } catch (cause) {
-      const status = cause instanceof ApiError ? cause.status : 0;
-      if (record && status === 409) {
-        const latest = await api<Content>(
-          `/api/admin/content/item?id=${encodeURIComponent(record.id)}`,
-        ).catch(() => undefined);
-        if (latest && sent.current && formKey(toForm(kind, latest)) === sent.current)
-          return finish(latest);
+      if (outcome.status === "saved") {
+        sent.current = "";
+        // Same keys as before, so nothing on screen jumps while the saved text replaces the typed one.
+        setForm(outcome.form);
+        setBase(outcome.form);
+        setNotice("Draft saved.");
+        saved(outcome.record, review);
+      } else if (outcome.status === "address-taken") {
+        show([{ field: addressField, message: outcome.message }]);
+      } else if (outcome.status === "conflict") {
         setConflict(true);
-      } else if (status === 400 && now.slug !== record?.slug) {
-        // Someone may have taken the address between the check and the save.
-        const taken = await holderOf(now.slug).catch(() => undefined);
-        if (taken)
-          show([
-            {
-              field: addressField,
-              message: path
-                ? `Another ${name} has just taken this address.`
-                : "Someone has just saved a record with this name. Choose “Save” again.",
-            },
-          ]);
-        else setFailure(errorMessage(cause));
-      } else setFailure(errorMessage(cause));
+      } else {
+        setFailure(errorMessage(outcome.cause));
+      }
     } finally {
       setBusy("");
     }
