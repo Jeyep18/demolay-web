@@ -81,7 +81,12 @@ test("storage notice describes the actual preference and distinguishes external 
   );
   assert.match(privacy, /Neon stores chapter content, financial records and staff access records/);
   assert.doesNotMatch(cookies, /Supabase/);
-  assert.match(privacy, /Lovable reporting hooks are disabled in production/);
+  assert.match(
+    privacy,
+    /we record the type of error, the page or action involved and an error code\. When a staff screen crashes, we record the section and the place in our code\. We do not record error messages or anything typed into a form\./,
+  );
+  assert.match(privacy, /Cloudflare keeps these records for up to seven days/);
+  assert.doesNotMatch(privacy, /Lovable/);
   assert.match(privacy, /individual publication records for the current material are complete/);
   assert.match(privacy, /does not independently certify/);
   assert.doesNotMatch(privacy, /adults remains under review/);

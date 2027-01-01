@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import chapterCss from "../home.css?url";
@@ -15,7 +15,6 @@ import publicCss from "../public.css?url";
 import { ChapterThemeProvider } from "@/components/ChapterThemeProvider";
 import { chapterThemeInitialization } from "@/lib/chapter-theme";
 import { siteName } from "@/lib/visitor-site";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -47,9 +46,6 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   )
     console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
