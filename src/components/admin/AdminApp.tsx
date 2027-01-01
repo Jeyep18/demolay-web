@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useBlocker, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   Archive,
   CalendarDays,
@@ -17,32 +16,18 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { visitorOrigin } from "@/lib/visitor-site";
-import {
-  canOpen,
-  parseLocation,
-  returnPlace,
-  sectionOf,
-  sections,
-  toSearch,
-  type SectionId,
-} from "./admin-url.ts";
+import { canOpen, sectionOf, sections, type SectionId } from "./admin-url.ts";
+import { DiscardDialog } from "./DiscardDialog";
+import { useAdminPlace } from "./use-admin-place.ts";
+import { useSignOut } from "./use-sign-out.ts";
 import { ContentManager } from "./ContentManager";
 import { Home } from "./Home";
 import { MediaManager } from "./MediaManager";
 import { NeonMfaPanel } from "./MfaPanel";
-import { AdminLink, GoContext, type Go } from "./navigation";
+import { AdminLink, GoContext } from "./navigation";
 import { FinanceManager } from "./finance/FinanceManager";
 import { BackupStatus } from "./OwnerTools";
 import { StaffManager } from "./Staff";
@@ -62,11 +47,6 @@ const icons: Record<SectionId, LucideIcon> = {
   policies: ShieldCheck,
   updates: Archive,
 };
-// The section of a website record that has just been started, which has no id of its own yet.
-const startOf = (place: string) =>
-  /^([a-z-]+)\/(?:new|home|chapter|contact|history-intro|privacy|cookies|terms)$/.exec(place)?.[1];
-const returnKey = "chapter-admin-return";
-
 function roleText({ role, capabilities = [] }: Session) {
   if (role === "owner") return "Owner";
   return [
@@ -81,77 +61,17 @@ function roleText({ role, capabilities = [] }: Session) {
 export function AdminApp() {
   const admin = useAdminSession();
   const { session, api } = admin;
-  const search = useRouterState({ select: (s) => s.location.search }) as Record<string, unknown>;
-  const navigate = useNavigate();
-  const location = parseLocation(search);
-  const { section, id, step } = location;
-  const [menu, setMenu] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [confirmSignOut, setConfirmSignOut] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState("");
-
-  const go: Go = useCallback(
-    (to, options) =>
-      navigate({
-        to: "/admin",
-        search: toSearch(to) as never,
-        ...(options?.saved ? { replace: !options.push, ignoreBlocker: true } : {}),
-      }),
-    [navigate],
+  const { search, location, menu, setMenu, go, leaving, rememberPlace } = useAdminPlace(
+    admin.entered && !!session,
+    dirty,
   );
-  // Covers the menu, links, Back and Forward. Closing or reloading the tab is covered by useUnsaved.
-  const leaving = useBlocker({
-    shouldBlockFn: () => dirty,
-    withResolver: true,
-    enableBeforeUnload: false,
-  });
-
-  // Google sign-in always returns to /admin, so the requested place waits in this tab.
-  const ready = admin.entered && !!session;
-  useEffect(() => {
-    if (!ready) return;
-    const saved = sessionStorage.getItem(returnKey);
-    sessionStorage.removeItem(returnKey);
-    const to = returnPlace(saved, section);
-    if (to) void go(to, { saved: true });
-  }, [ready, section, go]);
-  const rememberPlace = () =>
-    sessionStorage.setItem(returnKey, new URLSearchParams(toSearch(location)).toString());
-
-  // Say where the person is now: in the tab title, and to screen readers through the page heading.
-  const place = useRef<string>(undefined);
-  const placeNow = `${section}/${id ?? ""}${step ? `/${step}` : ""}`;
-  useEffect(() => {
-    if (!ready) return;
-    document.title = `${sectionOf(section).label} · Chapter administration`;
-    const before = place.current;
-    place.current = placeNow;
-    // A first save gives a new record its address without moving the person.
-    if (!before || before === placeNow || (startOf(before) === section && !step)) return;
-    setMenu(false);
-    document.querySelector<HTMLElement>("#admin-main h1")?.focus();
-  }, [ready, section, step, placeNow]);
-
-  async function signOut() {
-    setConfirmSignOut(false);
-    setSigningOut(true);
-    setSignOutError("");
-    try {
-      await admin.signOut();
-    } catch {
-      setSignOutError("Sign out could not be completed. Try again.");
-    } finally {
-      setSigningOut(false);
-    }
-  }
+  const { section, id, step } = location;
+  const signOut = useSignOut(admin.signOut, dirty);
+  const { signingOut, signOutError, confirmSignOut } = signOut;
   const focus = useReturnFocus();
   const signOutButton = (
-    <Button
-      variant="outline"
-      disabled={signingOut}
-      onClick={() => (dirty ? setConfirmSignOut(true) : void signOut())}
-    >
+    <Button variant="outline" disabled={signingOut} onClick={signOut.request}>
       <LogOut aria-hidden="true" />
       {signingOut ? "Signing out…" : "Sign out"}
     </Button>
@@ -372,41 +292,11 @@ export function AdminApp() {
             open={confirmSignOut}
             title="Sign out without saving?"
             action="Discard and sign out"
-            keep={() => setConfirmSignOut(false)}
-            discard={() => void signOut()}
+            keep={signOut.cancel}
+            discard={signOut.confirm}
           />
         </div>
       </UnsavedContext.Provider>
     </GoContext.Provider>
-  );
-}
-
-function DiscardDialog({
-  open,
-  title,
-  action,
-  keep,
-  discard,
-}: {
-  open: boolean;
-  title: string;
-  action: string;
-  keep: () => void;
-  discard: () => void;
-}) {
-  const focus = useReturnFocus();
-  return (
-    <AlertDialog open={open}>
-      <AlertDialogContent {...focus} className="admin-app admin-dialog" onEscapeKeyDown={keep}>
-        <AlertDialogTitle>{title}</AlertDialogTitle>
-        <AlertDialogDescription>
-          Your latest changes have not been saved and cannot be recovered.
-        </AlertDialogDescription>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={keep}>Keep editing</AlertDialogCancel>
-          <AlertDialogAction onClick={discard}>{action}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }
