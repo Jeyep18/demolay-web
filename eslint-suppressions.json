@@ -1,0 +1,82 @@
+{
+  "preview/sample-data.mjs": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "preview/server.mjs": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "scripts/neon-backup.mjs": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/verify-visitor.mjs": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/admin/Staff.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/admin/content/ReviewScreen.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/admin/finance/BalanceCheck.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/admin/finance/Money.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/admin/home-tasks.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/admin/useAdminSession.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/lib/chapter-motion.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/routes/privacy.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/server/content-api.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/server/finance-api.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/server/image-validation.mjs": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/server/staff-auth.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  }
+}
