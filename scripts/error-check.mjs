@@ -1,6 +1,6 @@
 import { isMain, required } from "./backup-lib.mjs";
 
-const HOURS = 26;
+const HOURS = 36;
 const API = "https://api.cloudflare.com/client/v4";
 export const WORKERS = { "naga-demolay-web": "Staff site", nccdemolay: "Visitor site" };
 const HEALTHY_RUNS = ["success", "clientDisconnected", "responseStreamDisconnected"];

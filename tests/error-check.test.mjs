@@ -38,7 +38,7 @@ function check(metricsAnswer, logsAnswer) {
   return { sent, result: findErrors({ account: "acct", token: "private-token", now, request }) };
 }
 
-test("a healthy day reports nothing and covers more than 24 hours", async () => {
+test("a healthy day reports nothing and covers a day plus a 12-hour late start", async () => {
   const { sent, result } = check(
     () =>
       json(metrics(run("nccdemolay", "success", 40), run("nccdemolay", "clientDisconnected", 2))),
@@ -49,7 +49,7 @@ test("a healthy day reports nothing and covers more than 24 hours", async () => 
     requests: { "Staff site": 0, "Visitor site": 42 },
   });
   const { from, to } = sent.find(({ url }) => url.includes("telemetry")).body.timeframe;
-  assert.equal((to - from) / 3600_000, 26);
+  assert.equal((to - from) / 3600_000, 36);
 });
 
 test("crashes, CPU stops and logged failures are each reported as counts", async () => {
