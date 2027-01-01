@@ -4,6 +4,7 @@ import {
   adminHref,
   canOpen,
   parseLocation,
+  returnPlace,
   sections,
   toSearch,
 } from "../src/components/admin/admin-url.ts";
@@ -54,6 +55,21 @@ test("unknown or tampered addresses open a safe place", () => {
     view: "projects",
   });
   assert.deepEqual(parseLocation({ signin: "failed" }), { section: "home" });
+});
+
+test("a returning person goes to their saved place only when landing on Home", () => {
+  assert.deepEqual(returnPlace(`section=events&id=${id}`, "home"), { section: "events", id });
+  assert.deepEqual(returnPlace("section=finances&view=money&id=expense", "home"), {
+    section: "finances",
+    view: "money",
+    id: "expense",
+  });
+  assert.deepEqual(returnPlace("section=events&id=<script>", "home"), { section: "events" });
+  assert.equal(returnPlace(`section=events&id=${id}`, "articles"), undefined);
+  assert.equal(returnPlace("section=home", "home"), undefined);
+  assert.equal(returnPlace("section=nope", "home"), undefined);
+  assert.equal(returnPlace("", "home"), undefined);
+  assert.equal(returnPlace(null, "home"), undefined);
 });
 
 const label = (status, is_approved, update_state) =>

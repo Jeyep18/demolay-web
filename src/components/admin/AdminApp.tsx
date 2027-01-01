@@ -32,6 +32,7 @@ import { visitorOrigin } from "@/lib/visitor-site";
 import {
   canOpen,
   parseLocation,
+  returnPlace,
   sectionOf,
   sections,
   toSearch,
@@ -112,12 +113,9 @@ export function AdminApp() {
     if (!ready) return;
     const saved = sessionStorage.getItem(returnKey);
     sessionStorage.removeItem(returnKey);
-    if (!saved || section !== "home") return;
-    const to = parseLocation(Object.fromEntries(new URLSearchParams(saved)));
-    if (to.section !== "home") void go(to, { saved: true });
-    // Runs once, when the workspace opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+    const to = returnPlace(saved, section);
+    if (to) void go(to, { saved: true });
+  }, [ready, section, go]);
   const rememberPlace = () =>
     sessionStorage.setItem(returnKey, new URLSearchParams(toSearch(location)).toString());
 
