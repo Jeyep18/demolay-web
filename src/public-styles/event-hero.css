@@ -1,0 +1,62 @@
+.story-hero.event-hero {
+  min-height: clamp(470px, 64svh, 690px);
+  height: auto;
+  max-height: none;
+  padding: clamp(172px, 27svh, 295px) 6% clamp(32px, 6vw, 68px);
+}
+.event-hero .story-shade {
+  opacity: 0.5;
+  background: linear-gradient(
+    to top,
+    #030c1b 4%,
+    #030c1bef 28%,
+    #030c1bd4 50%,
+    #030c1b38 81%,
+    #030c1b26
+  );
+}
+.event-hero .story-hero-copy {
+  position: relative;
+  isolation: isolate;
+  max-width: 760px;
+}
+.event-hero .story-hero-copy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22px -26px;
+  pointer-events: none;
+  border-radius: 18px;
+  background: #030c1b70;
+  filter: blur(16px);
+}
+.event-hero h1 {
+  font-size: clamp(33px, 4vw, 58px);
+  line-height: 1.09;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.event-hero .story-hero-copy > p:last-child {
+  max-width: 54ch;
+  margin-top: 16px;
+  font-size: clamp(14px, 1.25vw, 17px);
+}
+.event-summary {
+  padding-block: 25px 35px;
+}
+.event-summary h2 {
+  font-size: clamp(26px, 3.2vw, 38px);
+}
+.event-summary p {
+  max-width: 72ch;
+}
+
+@media (max-width: 760px) {
+  .story-hero.event-hero {
+    min-height: 435px;
+    padding: clamp(145px, 26svh, 205px) 7% 30px;
+  }
+  .event-hero .story-hero-copy h1 {
+    font-size: clamp(28px, 6.3vw, 42px);
+  }
+}
