@@ -1,0 +1,217 @@
+/* Financial dashboard: one answer, the balance over time, then what makes up each total. */
+.public-page .finance-page-heading {
+  padding-top: 150px;
+}
+.fund-overview,
+.fund-event {
+  display: grid;
+  grid-template-columns: minmax(280px, 4fr) 8fr;
+  gap: 32px 56px;
+  padding: 32px;
+  border: 1px solid var(--chapter-border);
+  border-radius: 24px;
+  background: var(--chapter-card);
+}
+.fund-left {
+  color: var(--chapter-muted);
+  font-size: 15px;
+}
+.fund-left strong {
+  display: block;
+  color: var(--chapter-text);
+  font-size: clamp(40px, 4.2vw, 60px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.fund-sum {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--chapter-secondary);
+}
+.fund-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 16px;
+}
+.fund-sum dd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fund-sum + .fund-left {
+  margin-top: 18px;
+}
+.fund-meter {
+  grid-column: 1/-1;
+}
+.fund-bars {
+  display: grid;
+  gap: 26px;
+  padding-block: 12px;
+}
+.fund-bars > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.fund-bars dd {
+  font-variant-numeric: tabular-nums;
+}
+.fund-bars .fund-meter {
+  grid-column: 1/-1;
+}
+.fund-meter {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--chapter-text) 22%, transparent);
+  overflow: hidden;
+}
+.fund-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--chapter-accent);
+}
+.fund-meter.is-over > span {
+  background: #c8664e;
+}
+.fund-note {
+  color: var(--chapter-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fund-note.over-budget {
+  color: #a03c25;
+}
+html[data-chapter-theme="dark"] .fund-note.over-budget {
+  color: #ffb4a0;
+}
+.fund-note svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+  margin: -2px 3px 0 0;
+}
+.fund-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fund-chart figcaption {
+  display: grid;
+  margin: 0;
+  color: var(--chapter-text);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+}
+.fund-chart h3 {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.fund-readout {
+  min-height: 66px;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: right;
+}
+.fund-readout > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fund-readout span {
+  color: var(--chapter-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fund-readout strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+.fund-plot-area {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(200px, 1fr) 28px / 64px minmax(0, 1fr);
+  margin-top: 20px;
+}
+.fund-axis,
+.fund-plot,
+.fund-months {
+  position: relative;
+}
+.fund-axis span,
+.fund-months span {
+  position: absolute;
+  color: var(--chapter-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.fund-axis span {
+  right: 12px;
+  transform: translateY(-50%);
+}
+.fund-months {
+  grid-column: 2;
+}
+.fund-months span {
+  bottom: 2px;
+}
+.fund-plot {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.fund-plot:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--chapter-accent);
+  outline-offset: 6px;
+}
+.fund-plot > i {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--chapter-border);
+}
+.fund-plot > i.is-zero {
+  background: var(--chapter-secondary);
+}
+.fund-plot > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fund-area {
+  fill: var(--chapter-accent);
+  opacity: 0.1;
+}
+.fund-line {
+  fill: none;
+  stroke: var(--chapter-accent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.fund-cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--chapter-secondary);
+}
+.fund-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--chapter-card);
+  border-radius: 50%;
+  background: var(--chapter-accent);
+}
