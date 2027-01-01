@@ -4,13 +4,16 @@ import { access, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { collect, fetchMedia, recordOutcome, writeSnapshot } from "./neon-publisher.mjs";
 import { kvMedia } from "./media-store.mjs";
+import { takeCredentials } from "./publish-credentials.mjs";
 import { prepareVisitorPackage } from "./visitor-package.mjs";
 import { verifyVisitor, verifyVisitorPackage } from "./verify-visitor.mjs";
 import { readPublicSnapshot, snapshotSchema } from "../src/lib/public-snapshot.ts";
 import { visitorOrigin } from "../src/lib/visitor-site.ts";
 
-const required = (key) => {
-  const value = process.env[key];
+const credentials = takeCredentials(process.env);
+const deployment = { CLOUDFLARE_API_TOKEN: credentials.CLOUDFLARE_API_TOKEN };
+const required = (key, env = process.env) => {
+  const value = env[key];
   if (!value) throw new Error(`Missing ${key}`);
   return value;
 };
@@ -62,23 +65,25 @@ if (source === "static") {
     );
     process.exit(0);
   }
-  await run(process.execPath, [
-    "node_modules/wrangler/bin/wrangler.js",
-    "deploy",
-    "--config",
-    config,
-  ]);
+  await run(
+    process.execPath,
+    ["node_modules/wrangler/bin/wrangler.js", "deploy", "--config", config],
+    deployment,
+  );
   await verifyHostedVisitor(expectedPages);
   console.log("Static visitor website update deployed.");
   process.exit(0);
 }
 
 const client = new pg.Client({
-  connectionString: required("NEON_PUBLISHER_URL"),
+  connectionString: required("NEON_PUBLISHER_URL", credentials),
   connectionTimeoutMillis: 15000,
   statement_timeout: 30000,
 });
-const media = kvMedia(required("KV_MEDIA_NAMESPACE_ID"));
+const media = kvMedia(required("KV_MEDIA_NAMESPACE_ID"), undefined, {
+  ...process.env,
+  ...deployment,
+});
 await client.connect();
 const work = await collect(client);
 if (!work.jobs.length && process.env.FORCE_PUBLISH !== "true") {
@@ -95,12 +100,11 @@ try {
   await run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "build"]);
   const config = await prepareVisitorPackage();
   const expectedPages = await verifyVisitorPackage(config);
-  await run(process.execPath, [
-    "node_modules/wrangler/bin/wrangler.js",
-    "deploy",
-    "--config",
-    config,
-  ]);
+  await run(
+    process.execPath,
+    ["node_modules/wrangler/bin/wrangler.js", "deploy", "--config", config],
+    deployment,
+  );
   await verifyHostedVisitor(expectedPages);
 } catch (error) {
   if (error instanceof Error && error.name === "AssertionError")

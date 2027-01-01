@@ -25,7 +25,7 @@ Run these checks from the repository root. Stop on any failure. The PowerShell d
 
 ```powershell
 npx --yes bun@1.4.3 install --frozen-lockfile
-npx --yes bun@1.4.3 audit
+node scripts/audit-gate.mjs
 npm run lint
 node node_modules/typescript/bin/tsc --noEmit
 node scripts/test-neon-schema.mjs

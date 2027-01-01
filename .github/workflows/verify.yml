@@ -29,11 +29,12 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
+      - name: Block serious dependency risks
+        run: npx --yes --package=node@24.14.0 node scripts/audit-gate.mjs
       - name: Install locked dependencies
         run: npx --yes bun@1.4.3 install --frozen-lockfile
-      - name: Verify types, database and dependencies
+      - name: Verify types and database
         run: |
-          npx --yes bun@1.4.3 audit
           npx --yes --package=node@24.14.0 npm run lint
           npx --yes --package=node@24.14.0 node node_modules/typescript/bin/tsc --noEmit
           npx --yes --package=node@24.14.0 node scripts/test-neon-schema.mjs

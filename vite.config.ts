@@ -6,9 +6,11 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from "vite";
+import { recordBrowserPackages } from "./scripts/shipped-packages.ts";
 
 export default defineConfig({
   plugins: [
+    recordBrowserPackages(),
     {
       name: "chapter-server-development-environment",
       config(_config, { mode, command }) {

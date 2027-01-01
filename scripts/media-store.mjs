@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-export function kvMedia(namespace, location = ["--remote"]) {
+export function kvMedia(namespace, location = ["--remote"], env = process.env) {
   if (!/^[0-9a-f]{32}$/.test(namespace)) throw new Error("Invalid KV namespace id");
   const kv = async (...args) =>
     (
@@ -20,7 +20,7 @@ export function kvMedia(namespace, location = ["--remote"]) {
           namespace,
           ...location,
         ],
-        { timeout: 120000, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
+        { env, timeout: 120000, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
       )
     ).stdout;
   return {
