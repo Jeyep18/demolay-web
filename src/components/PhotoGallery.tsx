@@ -14,10 +14,10 @@ export function PhotoGallery({
 }) {
   const [active, setActive] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false);
-  const trigger = useRef<HTMLElement | null>(null);
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const open = (index: number, element: HTMLElement) => {
-    trigger.current = element;
+    setTrigger(element);
     setZoom(false);
     setActive(index);
   };
@@ -73,7 +73,7 @@ export function PhotoGallery({
           className="chapter-dialog gallery-dialog"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            trigger.current?.focus();
+            trigger?.focus();
           }}
           onKeyDown={(event) => {
             if (zoom && event.target === viewport.current) return;

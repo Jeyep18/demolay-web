@@ -45,9 +45,9 @@ export function RecordForm({
   const [errors, setErrors] = useState<RecordErrors>({});
   // The same key on a retry means the server cannot save the record twice.
   const key = useRef(crypto.randomUUID());
-  const saved = useRef(false);
+  const [saved, setSaved] = useState(false);
   const dirty =
-    !saved.current &&
+    !saved &&
     (!!file || (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k] !== first[k]));
   useUnsaved(dirty);
   const set = (field: keyof typeof form) => (value: string) => {
@@ -90,7 +90,7 @@ export function RecordForm({
       onProjectAdded: (fields) => setForm((old) => ({ ...old, ...fields })),
       onSaved: (id) => {
         entryId = id;
-        saved.current = true;
+        setSaved(true);
       },
     });
     const outcome = await run(steps, () => ({

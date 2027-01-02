@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Settings } from "lucide-react";
 import { manilaDate } from "@/lib/chapter-events";
 import type { AdminLocation, FinanceView } from "../admin-url.ts";
@@ -14,7 +14,7 @@ import {
   type Message,
 } from "./context";
 import { EndOfTerm, FinanceSettings } from "./EndOfTerm";
-import type { Overview } from "./finance-data.ts";
+import { overviewPath, type Overview } from "./finance-data.ts";
 import { EntryPage, MoneyList } from "./Money";
 import { AddProject, ProjectList, ProjectPage } from "./Projects";
 import { RecordForm } from "./RecordForm";
@@ -38,30 +38,29 @@ export function FinanceManager({
 }) {
   const go = useGo();
   const { view = "money", id, term: termId } = location;
-  const path = termId ? `/api/admin/finance?term=${termId}` : "/api/admin/finance";
-  const remote = useRemote<Overview>(api, path);
+  const [terms, setTerms] = useState<Overview["terms"]>([]);
+  const remote = useRemote<Overview>(api, overviewPath(termId, terms));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState<Message>();
   const [counts, setCounts] = useState<Counts>({ date: manilaDate(), amounts: {}, note: "" });
 
   // Refreshing after a save keeps the screen, and anything typed on it, in place.
-  const last = useRef<{ path: string; data: Overview } | undefined>(undefined);
-  if (remote.data) last.current = { path, data: remote.data };
-  const overview =
-    remote.data ?? (last.current?.path === path && !remote.error ? last.current.data : undefined);
+  const overview = remote.data ?? remote.lastForPath;
+  if (remote.data && remote.data.terms !== terms) setTerms(remote.data.terms);
 
   // A result belongs to the screen it happened on, or to the one a save leads to.
-  const keepResult = useRef(false);
+  const [keepResult, setKeepResult] = useState(false);
   const place = `${view}/${id ?? ""}/${termId ?? ""}`;
-  useEffect(() => {
-    if (keepResult.current) {
-      keepResult.current = false;
-      return;
+  const [shownPlace, setShownPlace] = useState(place);
+  if (place !== shownPlace) {
+    setShownPlace(place);
+    setKeepResult(false);
+    if (!keepResult) {
+      setError("");
+      setMessage(undefined);
     }
-    setError("");
-    setMessage(undefined);
-  }, [place]);
+  }
 
   const { reload } = remote;
   const finance = useMemo<Finance | null>(() => {
@@ -108,7 +107,7 @@ export function FinanceManager({
       },
       finish(to) {
         const next = `${to.view ?? "money"}/${to.id ?? ""}/${to.term ?? ""}`;
-        keepResult.current = next !== place;
+        setKeepResult(next !== place);
         go(to, { saved: true });
       },
     };
@@ -148,35 +147,45 @@ export function FinanceManager({
             {message.next && <AdminLink to={message.next.to}>{message.next.label}</AdminLink>}
           </Notice>
         )}
+        {!inside && terms.length > 1 && (
+          <TermPicker
+            terms={terms}
+            shown={overview?.term_id ?? termId ?? terms[0]?.id ?? ""}
+            choose={(term) => go(financeAt({ view, term }))}
+          />
+        )}
         {!overview && inside && <h1 tabIndex={-1}>Finances</h1>}
         {!overview && <RemoteState {...remote} retry={reload} />}
-        {finance && (
-          <>
-            {!inside && finance.overview.terms.length > 1 && (
-              <div className="admin-term">
-                <Field label="Term">
-                  {(field) => (
-                    <select
-                      id={field}
-                      value={finance.overview.term_id ?? ""}
-                      onChange={(e) => go(financeAt({ view, term: e.target.value }))}
-                    >
-                      {finance.overview.terms.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
-                          {t.status === "closed" ? " (closed)" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-              </div>
-            )}
-            <Screen location={{ ...location, view }} finance={finance} />
-          </>
-        )}
+        {finance && <Screen location={{ ...location, view }} finance={finance} />}
       </section>
     </FinanceContext.Provider>
+  );
+}
+
+function TermPicker({
+  terms,
+  shown,
+  choose,
+}: {
+  terms: Overview["terms"];
+  shown: string;
+  choose: (term: string) => void;
+}) {
+  return (
+    <div className="admin-term">
+      <Field label="Term">
+        {(field) => (
+          <select id={field} value={shown} onChange={(e) => choose(e.target.value)}>
+            {terms.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+                {t.status === "closed" ? " (closed)" : ""}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+    </div>
   );
 }
 

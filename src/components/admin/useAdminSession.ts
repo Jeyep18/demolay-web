@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiMessage, type Api, type Session } from "./shared";
 import { authenticatorIsStale } from "./authenticator.ts";
+import { askForSession, type SessionAnswer } from "./session-answer.ts";
 
 // Owns the signed-in session. Once the workspace has opened, a session problem never closes it:
 // the screen stays, with everything typed, while the person signs in again or enters a code.
@@ -16,43 +17,34 @@ export function useAdminSession() {
   const inside = useRef(false);
   const waiting = useRef<((verified: boolean) => void)[]>([]);
 
-  const load = useCallback(async (): Promise<Session | undefined> => {
-    setOffline(false);
-    try {
-      const response = await fetch("/api/admin/session", {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      const next = response.ok ? ((await response.json()) as Session) : undefined;
-      if (!next?.configured || !next.active || !next.csrfToken) {
-        const code = !response.ok ? response.status : next?.configured ? 403 : 503;
-        if (inside.current) {
-          if (code === 401) setExpired(true);
-          return undefined;
-        }
-        setStatus(code);
-        setSession(undefined);
+  const applyAnswer = useCallback((answer: SessionAnswer): Session | undefined => {
+    setLoading(false);
+    setOffline(answer === "offline");
+    if (answer === "offline") return undefined;
+    if ("refused" in answer) {
+      if (inside.current) {
+        if (answer.refused === 401) setExpired(true);
         return undefined;
       }
-      current.current = next;
-      setSession(next);
-      setStatus(undefined);
-      setExpired(false);
-      if (next.aal === "aal2") {
-        inside.current = true;
-        setEntered(true);
-      }
-      return next;
-    } catch {
-      setOffline(true);
+      setStatus(answer.refused);
+      setSession(undefined);
       return undefined;
-    } finally {
-      setLoading(false);
     }
+    const next = answer.session;
+    current.current = next;
+    setSession(next);
+    setStatus(undefined);
+    setExpired(false);
+    if (next.aal === "aal2") {
+      inside.current = true;
+      setEntered(true);
+    }
+    return next;
   }, []);
+  const load = useCallback(async () => applyAnswer(await askForSession()), [applyAnswer]);
   useEffect(() => {
-    void load();
-  }, [load]);
+    void askForSession().then(applyAnswer);
+  }, [applyAnswer]);
   // Signing in again happens in another tab; notice it when the person comes back.
   useEffect(() => {
     if (!expired) return;

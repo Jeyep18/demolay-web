@@ -9,6 +9,7 @@ import {
   projectMoney,
   recordedBalance,
   uncorrected,
+  overviewPath,
 } from "../src/components/admin/finance/finance-data.ts";
 
 const entry = (extra) => ({
@@ -100,4 +101,13 @@ test("progress is not shared before the term starts or past a future record", ()
   assert.match(progressBlocked(term, [later], "2026-08-31"), /future/);
   assert.equal(progressBlocked(term, [later], "2026-09-01"), undefined);
   assert.equal(progressBlocked(term, [{ ...later, state: "pending" }], "2026-08-31"), undefined);
+});
+
+test("naming the newest term asks for the same records as naming none", () => {
+  const terms = [{ id: "new" }, { id: "old" }];
+  assert.equal(overviewPath(undefined, terms), "/api/admin/finance");
+  assert.equal(overviewPath("new", terms), "/api/admin/finance");
+  assert.equal(overviewPath("old", terms), "/api/admin/finance?term=old");
+  assert.equal(overviewPath("new", []), "/api/admin/finance?term=new");
+  assert.equal(overviewPath("new", [{ id: "newer" }, ...terms]), "/api/admin/finance?term=new");
 });
