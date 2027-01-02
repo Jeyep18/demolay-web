@@ -23,7 +23,7 @@ jobs:
     env:
       SNAPSHOT_REQUESTED: ${{ vars.BACKUPS_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.create_snapshot == true) }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Read-only app_backup login; private KV media; encrypted before upload to Drive (Phase 8).
