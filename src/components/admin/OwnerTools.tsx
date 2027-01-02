@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { type Api, Notice, RemoteState, StatusLabel, useRemote } from "./shared";
 import { dateTimeText, nextUpdate } from "./status";
+import { useNow } from "./use-now.ts";
 
 type Backup = {
   id: string;
@@ -22,6 +23,7 @@ export function BackupStatus({ api }: { api: Api }) {
       completed_at: string | null;
     }[];
   }>(api, "/api/admin/backups");
+  const now = useNow();
   const successful = backups.data?.items
     .filter(
       (item) =>
@@ -29,7 +31,7 @@ export function BackupStatus({ api }: { api: Api }) {
     )
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
   const stale =
-    !successful || Date.now() - new Date(successful.created_at).getTime() > 30 * 60 * 60 * 1000;
+    !successful || now - new Date(successful.created_at).getTime() > 30 * 60 * 60 * 1000;
   return (
     <section>
       <div className="admin-section-heading">
@@ -49,7 +51,7 @@ export function BackupStatus({ api }: { api: Api }) {
         <>
           <h2>Website updates</h2>
           <p>
-            The website updates once a day. Next update: {dateTimeText(nextUpdate(new Date()))},
+            The website updates once a day. Next update: {dateTimeText(nextUpdate(new Date(now)))},
             Philippine time. A failed update is tried again automatically.
           </p>
           {backups.data.rebuilds.length === 0 ? (

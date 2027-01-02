@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Tone } from "./status";
 import { ApiError } from "./api-error.ts";
+import { remoteView, type RemoteResult } from "./remote.ts";
 
 export type Session = {
   configured: boolean;
@@ -84,31 +85,24 @@ export function textValue(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 export function useRemote<T>(api: Api, path: string) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<RemoteResult<T>>();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let current = true;
-    setLoading(true);
-    setError("");
-    setData(undefined);
+    const request = { api, path, revision };
     api<T>(path)
-      .then((result) => {
-        if (current) setData(result);
+      .then((data) => {
+        if (current) setResult({ ...request, data, error: "" });
       })
       .catch((cause: unknown) => {
-        if (current) setError(errorMessage(cause));
-      })
-      .finally(() => {
-        if (current) setLoading(false);
+        if (current) setResult({ ...request, error: errorMessage(cause) });
       });
     return () => {
       current = false;
     };
   }, [api, path, revision]);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
-  return { data, error, loading, reload };
+  return { ...remoteView(result, { api, path, revision }), reload };
 }
 
 export function useUnsaved(dirty: boolean) {

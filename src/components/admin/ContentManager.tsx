@@ -29,9 +29,7 @@ export function ContentManager({
   const [savedVersion, setSavedVersion] = useState(0);
   const openLoaded = useCallback((record: Content) => setEditor({ key: record.id, record }), []);
   const openMissing = useCallback((slug: string) => setEditor({ key: slug, record: null }), []);
-  useEffect(() => {
-    if (!recordId) setEditor(undefined);
-  }, [recordId]);
+  if (!recordId && editor) setEditor(undefined);
   if (!recordId)
     return kind === "settings" || kind === "policy" ? (
       <PageList api={api} kind={kind} />

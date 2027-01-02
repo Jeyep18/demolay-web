@@ -89,6 +89,11 @@ export type Overview = {
   reports: Report[];
 };
 
+export function overviewPath(termId: string | undefined, newestFirst: Pick<Term, "id">[]) {
+  const isNewest = !termId || termId === newestFirst[0]?.id;
+  return isNewest ? "/api/admin/finance" : `/api/admin/finance?term=${termId}`;
+}
+
 export const incomeKinds: Record<string, string> = {
   dues: "Dues",
   donation: "Donation",
