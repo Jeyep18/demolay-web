@@ -91,10 +91,10 @@ function PrivacyPage() {
             other visitors and potentially to search engines and people making copies.
           </li>
           <li>
-            <strong>Errors:</strong> server errors can be logged with messages and stack traces.
-            Lovable reporting hooks are disabled in production. A development or preview environment
-            can supply separate reporting hooks; this does not establish visitor reporting on the
-            public website.
+            <strong>Errors:</strong> when something fails on our servers, we record the type of
+            error, the page or action involved and an error code. When a staff screen crashes, we
+            record the section and the place in our code. We do not record error messages or
+            anything typed into a form. Cloudflare keeps these records for up to seven days.
           </li>
         </ul>
         <p>
